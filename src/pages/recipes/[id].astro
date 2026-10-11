@@ -1,0 +1,423 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import { extractSteps, parseIngredient, toIsoDuration } from '../../lib/quantity';
+import { tagSlug } from '../../lib/slug';
+
+export async function getStaticPaths() {
+  const recipes = await getCollection('recipes');
+  return recipes.map((recipe) => ({ params: { id: recipe.id }, props: { recipe } }));
+}
+
+const { recipe } = Astro.props;
+const { data } = recipe;
+const { Content } = await render(recipe);
+
+const groups = data.ingredients.reduce<{ section?: string; items: string[] }[]>((acc, entry) => {
+  if (typeof entry === 'string') {
+    const last = acc.at(-1);
+    if (last && !last.section) last.items.push(entry);
+    else acc.push({ items: [entry] });
+  } else {
+    acc.push({ section: entry.section, items: entry.items });
+  }
+  return acc;
+}, []);
+
+const allIngredients = groups.flatMap((g) => g.items);
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Recipe',
+  name: data.title,
+  description: data.description,
+  author: { '@type': 'Person', name: data.contributor },
+  datePublished: data.added.toISOString().slice(0, 10),
+  image: data.image ? new URL(data.image.src, Astro.site).href : undefined,
+  recipeYield: data.yield ?? (data.servings ? `${data.servings} servings` : undefined),
+  prepTime: toIsoDuration(data.prepTime),
+  cookTime: toIsoDuration(data.cookTime),
+  keywords: data.tags.join(', ') || undefined,
+  recipeIngredient: allIngredients,
+  recipeInstructions: extractSteps(recipe.body ?? '').map((text) => ({ '@type': 'HowToStep', text })),
+  isBasedOn: data.sourceUrl,
+  url: pageUrl,
+};
+
+const facts = [
+  data.servings && { label: 'Serves', value: String(data.servings), servings: true },
+  data.yield && { label: 'Makes', value: data.yield },
+  data.prepTime && { label: 'Prep', value: data.prepTime },
+  data.cookTime && { label: 'Cook', value: data.cookTime },
+].filter(Boolean) as { label: string; value: string; servings?: boolean }[];
+---
+
+<Layout title={data.title} description={data.description ?? `${data.title}, from the Thomas / Valters recipe book.`} image={data.image?.src}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
+
+  <article class="recipe">
+    <p class="back no-print"><a href="/">← All recipes</a></p>
+
+    <header>
+      <h1>{data.title}</h1>
+      {data.description && <p class="lede">{data.description}</p>}
+      <p class="byline muted">
+        From {data.contributor}{data.source && <> · {data.sourceUrl ? <a href={data.sourceUrl}>{data.source}</a> : data.source}</>}
+      </p>
+      {
+        data.tags.length > 0 && (
+          <ul class="tags no-print">
+            {data.tags.map((tag) => (
+              <li>
+                <a class="tag" href={`/tags/${tagSlug(tag)}/`}>
+                  {tag}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </header>
+
+    {data.image && <Image src={data.image} alt={data.imageAlt ?? data.title} class="hero" widths={[480, 800, 1200]} sizes="(min-width: 42rem) 42rem, 100vw" />}
+
+    {
+      facts.length > 0 && (
+        <dl class="facts">
+          {facts.map((fact) => (
+            <div>
+              <dt>{fact.label}</dt>
+              <dd data-servings={fact.servings ? fact.value : undefined}>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+    <div class="toolbar no-print">
+      <div class="scale" role="group" aria-label="Scale recipe">
+        {
+          [0.5, 1, 2, 3].map((factor) => (
+            <button type="button" data-scale={factor} aria-pressed={factor === 1 ? 'true' : 'false'}>
+              {factor === 0.5 ? '½' : factor}×
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" id="wake" aria-pressed="false" hidden>Keep screen on</button>
+      <button type="button" id="print">Print</button>
+    </div>
+
+    <section class="ingredients">
+      <h2>Ingredients</h2>
+      {
+        groups.map((group) => (
+          <>
+            {group.section && <h3>{group.section}</h3>}
+            <ul>
+              {group.items.map((line) => {
+                const { quantity, rest } = parseIngredient(line);
+                return (
+                  <li>
+                    <label>
+                      <input type="checkbox" class="no-print" />
+                      <span>
+                        {quantity ? (
+                          <span class="qty" data-min={quantity.min} data-max={quantity.max} data-text={quantity.text}>
+                            {quantity.text}
+                          </span>
+                        ) : null}
+                        {rest}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ))
+      }
+    </section>
+
+    <section class="method">
+      <Content />
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .back {
+    margin: 0.5rem 0 0;
+  }
+
+  header h1 {
+    font-size: 2.1rem;
+    margin: 0.75rem 0 0.4rem;
+  }
+
+  .lede {
+    font-size: 1.1rem;
+    margin: 0 0 0.4rem;
+  }
+
+  .byline {
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .hero {
+    width: 100%;
+    border-radius: 12px;
+    margin: 1.25rem 0 0;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0.75rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .facts dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+  }
+
+  .scale {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  button {
+    font: inherit;
+    font-size: 0.9rem;
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .scale button {
+    border: 0;
+    border-radius: 0;
+    min-width: 2.75rem;
+  }
+
+  .scale button + button {
+    border-left: 1px solid var(--line);
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .ingredients ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .ingredients h3 {
+    font-size: 1.05rem;
+    margin: 1.25rem 0 0.25rem;
+  }
+
+  .ingredients li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ingredients label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.55rem 0;
+    cursor: pointer;
+  }
+
+  .ingredients input {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: 0.2rem;
+    accent-color: var(--accent);
+  }
+
+  .ingredients input:checked + span {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .qty {
+    font-weight: 600;
+  }
+
+  .method :global(h2) {
+    margin-top: 2rem;
+  }
+
+  .method :global(ol) {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+  }
+
+  .method :global(ol > li) {
+    counter-increment: step;
+    position: relative;
+    padding: 0.25rem 0 0.25rem 2.75rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
+  }
+
+  .method :global(ol > li::before) {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0.2rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+  }
+
+  .method :global(ol > li.done) {
+    color: var(--muted);
+  }
+
+  .method :global(ol > li.done::before) {
+    content: '✓';
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .method :global(blockquote) {
+    margin: 1.5rem 0;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--accent);
+    background: var(--card);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .method :global(blockquote p) {
+    margin: 0;
+  }
+
+  @media print {
+    .ingredients label {
+      padding: 0.15rem 0;
+    }
+
+    .method :global(ol > li) {
+      margin-bottom: 0.5rem;
+    }
+  }
+</style>
+
+<script>
+  const FRACTIONS: [number, string][] = [
+    [0, ''], [1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [3 / 8, '⅜'], [1 / 2, '½'],
+    [5 / 8, '⅝'], [2 / 3, '⅔'], [3 / 4, '¾'], [7 / 8, '⅞'], [1, ''],
+  ];
+
+  function format(value: number): string {
+    let whole = Math.floor(value);
+    const remainder = value - whole;
+    const [nearest, glyph] = FRACTIONS.reduce((best, f) =>
+      Math.abs(f[0] - remainder) < Math.abs(best[0] - remainder) ? f : best,
+    );
+    if (Math.abs(nearest - remainder) > 0.04) return String(Math.round(value * 10) / 10);
+    if (nearest === 1) whole += 1;
+    if (!glyph) return String(whole);
+    return whole ? `${whole}${glyph}` : glyph;
+  }
+
+  const quantities = document.querySelectorAll<HTMLElement>('.qty');
+  const servings = document.querySelector<HTMLElement>('[data-servings]');
+  const scaleButtons = document.querySelectorAll<HTMLButtonElement>('[data-scale]');
+
+  scaleButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const factor = Number(button.dataset.scale);
+      scaleButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      quantities.forEach((el) => {
+        if (factor === 1) {
+          el.textContent = el.dataset.text!;
+          return;
+        }
+        const min = format(Number(el.dataset.min) * factor);
+        el.textContent = el.dataset.max ? `${min}–${format(Number(el.dataset.max) * factor)}` : min;
+      });
+      if (servings) servings.textContent = format(Number(servings.dataset.servings) * factor);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('.method ol > li').forEach((step) => {
+    step.addEventListener('click', () => step.classList.toggle('done'));
+  });
+
+  document.querySelector('#print')!.addEventListener('click', () => window.print());
+
+  const wakeButton = document.querySelector<HTMLButtonElement>('#wake')!;
+  if ('wakeLock' in navigator) {
+    let lock: WakeLockSentinel | null = null;
+    let wanted = false;
+
+    const acquire = async () => {
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => {
+          lock = null;
+          if (!wanted) wakeButton.setAttribute('aria-pressed', 'false');
+        });
+        wakeButton.setAttribute('aria-pressed', 'true');
+      } catch {
+        wanted = false;
+        wakeButton.setAttribute('aria-pressed', 'false');
+      }
+    };
+
+    wakeButton.hidden = false;
+    wakeButton.addEventListener('click', async () => {
+      wanted = !wanted;
+      if (wanted) await acquire();
+      else await lock?.release();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (wanted && !lock && document.visibilityState === 'visible') acquire();
+    });
+  }
+</script>
