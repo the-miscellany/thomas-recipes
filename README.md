@@ -27,12 +27,58 @@ The site runs at http://localhost:4321 and reloads as you edit. To try it on you
 | `npm run build`   | Build the site to `dist/` and check every recipe |
 | `npm run preview` | Serve the built site from `dist/`              |
 
-## Adding a recipe
+## Contributing
 
-1. Create `src/content/recipes/<recipe-name>.md`. Use lowercase words separated by hyphens; the file name becomes the URL (`/recipes/<recipe-name>/`).
-2. Fill it in using the template below.
-3. Run `npm run build`. It fails with a clear message if a field is missing or misspelled.
-4. Open a pull request. Merging to `master` publishes the site.
+There are three ways to add or change a recipe. Pick whichever suits you.
+
+1. **Send it to Sam.** A text, an email or a photo of the recipe card is enough. Say who should be credited and include any story or tips that go with it.
+2. **Edit on GitHub.** Make the change in your browser on github.com, with nothing to install. The steps are below.
+3. **Ask Claude.** If you use Claude Code, open this repo and describe the change, for example "add this photo to the boller recipe" or "add Mum's flapjack recipe from this photo". `CLAUDE.md` tells Claude the house rules.
+
+Whichever way you choose, changes go through a pull request, and the site updates once it's merged into `master`.
+
+### Finding a recipe's file
+
+Each recipe lives in `src/content/recipes/`, and its file is named after the end of its web address. For example, `recipes.thomasarchive.com/recipes/boller/` is `src/content/recipes/boller.md`.
+
+### Adding a new recipe
+
+1. Create `src/content/recipes/<recipe-name>.md`. Use lowercase words separated by hyphens. The file name becomes the web address, so choose it carefully; changing it later breaks links people have shared.
+2. Fill it in using the [recipe template](#recipe-template) below. Set `added` to today's date.
+3. If you're working locally, run `npm run build`. It fails with a clear message if a field is missing or misspelled.
+4. Open a pull request.
+
+On GitHub: go to `src/content/recipes/`, choose **Add file → Create new file**, name it `<recipe-name>.md`, paste in the template and fill it out. Then choose **Commit changes… → Create a new branch… → Propose changes**.
+
+### Updating a recipe
+
+**Adding a photo**
+1. Add the photo to `src/content/recipes/images/`, named after the recipe, for example `boller.jpg`. On GitHub, open that folder and use **Add file → Upload files**.
+2. In the recipe's file, add two lines to the frontmatter, the section between the `---` lines:
+   ```yaml
+   image: ./images/boller.jpg
+   imageAlt: Golden boller cooling on wire racks
+   ```
+   `imageAlt` describes the photo for people using screen readers.
+3. To replace an existing photo, upload the new one with the same file name.
+
+See the [photo tips](#photo-tips) for sizes and cropping. Phone photos can carry the location where they were taken, so it's worth turning that off or removing it before uploading.
+
+**Adding a story or tips**
+- Tips, substitutions and variations go under a `## Notes` heading at the end of the file.
+- A story about the recipe, such as where it came from, who made it, or when it gets cooked, goes under its own `## The story` heading after the notes.
+- Short notes from another cook can be credited by name, for example `## Notes from Mat Thomas`.
+
+**Changing the recipe**
+- **Ingredients:** edit the list under `ingredients:`. Keep the quantity at the start of each line.
+- **Steps:** edit the numbered list under `## Steps`. The numbers don't need to be in order, since the site numbers steps itself.
+- **Category, tags, times or servings:** edit those fields in the frontmatter.
+- **The person credited:** leave `contributor` as it is unless the credit was wrong. If you've changed someone else's recipe a lot, add a line under `## Notes` saying what you changed.
+- **Removing a recipe:** delete its file, along with its photo if it has one.
+
+On GitHub: open the recipe's file, click the **pencil icon** (Edit this file), make your change, then choose **Commit changes… → Create a new branch… → Propose changes**.
+
+### Recipe template
 
 ```markdown
 ---
@@ -65,7 +111,11 @@ ingredients:
 
 ## Notes
 
-Stories, substitutions and tips.
+Tips, substitutions and variations.
+
+## The story
+
+Where the recipe came from, who made it, when it gets cooked.
 ```
 
 **Category** must be one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks. The list lives in `src/lib/categories.ts`.
@@ -74,7 +124,9 @@ Stories, substitutions and tips.
 
 **Contributor** is the person's full name, spelled the same way every time, because it's used to group and filter recipes.
 
-**Photos** go in `src/content/recipes/images/`, named after the recipe. Use a landscape or portrait photo at least 1200px wide. The site resizes it and strips its metadata. The photo is cropped to 4:3 at the top of the recipe page and 3:2 when featured, so keep the food near the middle.
+### Photo tips
+
+Photos go in `src/content/recipes/images/`, named after the recipe. Use a landscape or portrait photo at least 1200px wide. The site serves resized copies with the metadata removed, but the original you upload is public in this repo. The photo is cropped to 4:3 at the top of the recipe page and 3:2 when featured, so keep the food near the middle.
 
 ## Writing style
 

@@ -21,6 +21,17 @@ Contributors usually hand over a photo of a handwritten page, a note, or a link.
 7. Start ingredient lines with the quantity, and put alternatives on their own line, so the scaler works (see `src/lib/quantity.ts`).
 8. If a recipe has no method at all, don't publish it. Tell the user what's missing.
 
+## Updating recipes
+
+Find the file from the recipe's URL: `/recipes/boller/` is `src/content/recipes/boller.md`.
+
+- **Photo:** follow the Photos section below. Replacing a photo means overwriting the file with the same name, then updating `imageAlt` if the new photo shows something different.
+- **Story:** put it under a `## The story` heading after `## Notes`, in the contributor's own words, lightly tidied. Don't embellish or add details they didn't give.
+- **Tips from another cook:** add them under `## Notes`, or under `## Notes from <name>` to credit them.
+- **Corrections and changes:** make only the change asked for, and keep the cook's voice and measurements. Leave `contributor` and `added` alone unless the credit or date was wrong. If the change resolves a contradiction in the original, mention that in the PR.
+- **Don't rename a recipe file.** The file name is the public URL, and renaming it breaks shared links. Change `title` instead.
+- **Removing a recipe:** delete its Markdown file and its photo, then make sure `npm run build` still passes.
+
 ## Photos
 
 - Save photos to `src/content/recipes/images/<recipe-id>.<ext>` and set `image` and `imageAlt` in the frontmatter.
