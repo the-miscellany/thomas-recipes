@@ -153,4 +153,4 @@ src/
 
 ## Deploying
 
-The site is hosted on Netlify, which builds it from `master` using the settings in `netlify.toml`. Every merge to `master` goes live within a minute or two. With deploy previews turned on in Netlify, each pull request also gets its own preview link. DNS for thomasarchive.com is also on Netlify.
+The site is hosted on Netlify, which builds it from `master` using the settings in `netlify.toml`. Every merge to `master` goes live within a minute or two. Each pull request also gets its own Netlify preview link, posted on the PR, so you can check a change before merging it. DNS for thomasarchive.com is also on Netlify.
