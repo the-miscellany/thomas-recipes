@@ -1,0 +1,80 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import RecipeList from '../components/RecipeList.astro';
+
+const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
+---
+
+<Layout>
+  <section class="intro">
+    <h1>Family recipes</h1>
+    <p class="muted">
+      Recipes from our recipe book, plus the ones family and friends have shared with us.
+    </p>
+  </section>
+
+  <label class="search no-print">
+    <span class="visually-hidden">Search recipes</span>
+    <input type="search" id="search" placeholder={`Search ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}…`} autocomplete="off" />
+  </label>
+
+  <RecipeList recipes={recipes} />
+  <p id="no-results" class="muted" hidden>No recipes match that search.</p>
+</Layout>
+
+<style>
+  .intro h1 {
+    font-size: 2rem;
+    margin: 1rem 0 0.25rem;
+  }
+
+  .intro p {
+    margin-top: 0;
+  }
+
+  .search input {
+    width: 100%;
+    font: inherit;
+    padding: 0.7rem 0.9rem;
+    margin: 0.5rem 0 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+  }
+
+  .search input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('#search')!;
+  const items = document.querySelectorAll<HTMLElement>('[data-search]');
+  const empty = document.querySelector<HTMLElement>('#no-results')!;
+
+  const filter = () => {
+    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let visible = 0;
+    items.forEach((item) => {
+      const match = terms.every((term) => item.dataset.search!.includes(term));
+      item.hidden = !match;
+      if (match) visible++;
+    });
+    empty.hidden = visible > 0;
+  };
+
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+  input.addEventListener('input', filter);
+  filter();
+</script>
