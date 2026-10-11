@@ -4,9 +4,12 @@ description: Soft cardamom buns, best warm with butter and jam.
 contributor: Angela Thomas
 source: From the kitchen of Angela Thomas, with notes from Mat Thomas
 added: 2026-10-11
+category: Baking & desserts
 yield: 12–16 boller
 cookTime: 15–20 min
 tags: [baking, bread, Norwegian, sweet]
+image: ./images/boller.webp
+imageAlt: Golden boller cooling on wire racks
 ingredients:
   - 1kg bread flour
   - 250g sugar

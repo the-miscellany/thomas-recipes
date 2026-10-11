@@ -25,6 +25,7 @@ contributor: Grandma Thomas
 source: Recipe book, p. 12 # optional
 sourceUrl: https://example.com/original # optional, links the source
 added: 2026-10-11
+category: Breads & doughs # one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks
 servings: 8 # optional, enables the servings count in the scaler
 yield: One 9-inch pan # optional
 prepTime: 10 min # optional

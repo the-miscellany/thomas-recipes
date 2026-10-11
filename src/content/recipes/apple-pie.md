@@ -5,6 +5,7 @@ contributor: Sam Thomas
 source: Filling adapted from Allrecipes, vegan crust from It Doesn't Taste Like Chicken
 sourceUrl: https://itdoesnttastelikechicken.com/easy-vegan-pie-crust/
 added: 2026-10-11
+category: Baking & desserts
 cookTime: 50–60 min
 tags: [baking, dessert, pie]
 ingredients:

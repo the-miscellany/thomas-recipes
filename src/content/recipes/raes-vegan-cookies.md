@@ -3,6 +3,7 @@ title: Rae's Vegan Cookies
 description: Chewy dark chocolate chip cookies, no eggs or dairy.
 contributor: Rae Valters
 added: 2026-10-11
+category: Baking & desserts
 tags: [baking, cookies, dessert, vegan]
 ingredients:
   - 300g plain flour

@@ -1,0 +1,60 @@
+---
+import { initials, slugify } from '../lib/slug';
+
+interface Props {
+  name: string;
+  size?: 'small' | 'large';
+}
+
+const { name, size = 'small' } = Astro.props;
+const slug = slugify(name);
+const hue = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+---
+
+<a class:list={['cook', size]} href={`/recipes/?by=${slug}`} data-filter="by" data-value={slug} style={`--hue: ${hue}`}>
+  <span class="avatar" aria-hidden="true">{initials(name)}</span>
+  <span class="name">{name}</span>
+</a>
+
+<style>
+  .cook {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .cook:hover .name {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: hsl(var(--hue) 55% 88%);
+    color: hsl(var(--hue) 45% 28%);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .large .avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 0.9rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .avatar {
+      background: hsl(var(--hue) 30% 26%);
+      color: hsl(var(--hue) 60% 82%);
+    }
+  }
+</style>

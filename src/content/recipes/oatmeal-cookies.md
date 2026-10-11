@@ -3,6 +3,7 @@ title: Oatmeal Cookies
 description: Spiced oat cookies, gooey or crunchy depending on how long you bake them.
 contributor: Sam Thomas
 added: 2026-10-11
+category: Baking & desserts
 cookTime: 7–10 min
 tags: [baking, cookies, dessert]
 ingredients:

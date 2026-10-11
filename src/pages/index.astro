@@ -1,26 +1,126 @@
 ---
 import { getCollection } from 'astro:content';
+import { getImage } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
-import RecipeList from '../components/RecipeList.astro';
+import { CATEGORIES } from '../lib/categories';
+import { initials, slugify } from '../lib/slug';
+
+const TOP_COOKS = 8;
 
 const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
+
+const countBy = (values: string[]) =>
+  values.reduce((counts, value) => counts.set(value, (counts.get(value) ?? 0) + 1), new Map<string, number>());
+
+const categoryCounts = countBy(recipes.map((r) => r.data.category));
+const categories = CATEGORIES.filter((c) => categoryCounts.has(c)).map((label) => ({
+  label,
+  slug: slugify(label),
+  count: categoryCounts.get(label)!,
+}));
+
+const allCooks = [...countBy(recipes.map((r) => r.data.contributor))]
+  .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))
+  .map(([label, count]) => ({ label, slug: slugify(label), count }));
+const cooks = allCooks.slice(0, TOP_COOKS);
+
+const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
+
+const featured = await Promise.all(
+  recipes.map(async ({ id, data }) => ({
+    url: `/recipes/${id}/`,
+    title: data.title,
+    description: data.description ?? '',
+    cook: data.contributor,
+    cookUrl: `/recipes/?by=${slugify(data.contributor)}`,
+    meta: [data.category, data.cookTime ?? data.prepTime].filter(Boolean).join(' · '),
+    image: data.image ? (await getImage({ src: data.image, width: Math.min(1200, data.image.width) })).src : '',
+    imageAlt: data.imageAlt ?? data.title,
+  })),
+);
+const fallback = featured[0];
 ---
 
 <Layout>
   <section class="intro">
     <h1>Family recipes</h1>
-    <p class="muted">
-      Recipes from our recipe book, plus the ones family and friends have shared with us.
-    </p>
+    <p class="muted">Recipes from our recipe book, plus the ones family and friends have shared with us.</p>
   </section>
 
-  <label class="search no-print">
-    <span class="visually-hidden">Search recipes</span>
-    <input type="search" id="search" placeholder={`Search ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}…`} autocomplete="off" />
-  </label>
+  <section class="featured" aria-labelledby="featured-heading">
+    <div class="featured-head">
+      <h2 id="featured-heading" class="eyebrow">Featured recipe</h2>
+      <button type="button" id="shuffle" class="shuffle no-print">Show me another</button>
+    </div>
+    <article id="featured">
+      <a class="featured-image" data-field="url" href={fallback.url} tabindex="-1" hidden={!fallback.image}>
+        <img data-field="image" src={fallback.image || undefined} alt={fallback.imageAlt} />
+      </a>
+      <h3 class="featured-title">
+        <a data-field="url" data-text="title" href={fallback.url}>{fallback.title}</a>
+      </h3>
+      <p class="featured-by">
+        By <a data-field="cookUrl" data-text="cook" href={fallback.cookUrl}>{fallback.cook}</a>
+      </p>
+      <p class="featured-desc" data-text="description">{fallback.description}</p>
+      <p class="featured-meta" data-text="meta">{fallback.meta}</p>
+    </article>
+  </section>
 
-  <RecipeList recipes={recipes} />
-  <p id="no-results" class="muted" hidden>No recipes match that search.</p>
+  <section aria-labelledby="categories-heading">
+    <h2 id="categories-heading">By category</h2>
+    <ul class="tiles">
+      {
+        categories.map((c) => (
+          <li>
+            <a class="tile" href={`/recipes/?category=${c.slug}`}>
+              <span class="tile-label">{c.label}</span>
+              <span class="tile-count">
+                {c.count} {c.count === 1 ? 'recipe' : 'recipes'}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="cooks-heading">
+    <h2 id="cooks-heading">By cook</h2>
+    <ul class="tiles cooks">
+      {
+        cooks.map((c) => (
+          <li>
+            <a class="tile cook-tile" href={`/recipes/?by=${c.slug}`} style={`--hue: ${hue(c.label)}`}>
+              <span class="avatar large" aria-hidden="true">
+                {initials(c.label)}
+              </span>
+              <span>
+                <span class="tile-label">{c.label}</span>
+                <span class="tile-count">
+                  {c.count} {c.count === 1 ? 'recipe' : 'recipes'}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      allCooks.length > cooks.length && (
+        <p class="more">
+          <a href="/recipes/?group=cook">See all {allCooks.length} cooks →</a>
+        </p>
+      )
+    }
+  </section>
+
+  <a class="all-recipes" href="/recipes/">
+    See all {recipes.length} recipes
+    <span aria-hidden="true">→</span>
+  </a>
+
+  <script id="featured-data" type="application/json" set:html={JSON.stringify(featured).replace(/</g, '\\u003c')} />
 </Layout>
 
 <style>
@@ -33,48 +133,244 @@ const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.loc
     margin-top: 0;
   }
 
-  .search input {
-    width: 100%;
+  section {
+    margin-top: 2rem;
+  }
+
+  h2 {
+    font-size: 1.35rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .featured {
+    margin-top: 1.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .featured-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .shuffle {
     font: inherit;
-    padding: 0.7rem 0.9rem;
-    margin: 0.5rem 0 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--card);
+    font-size: 0.85rem;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  .featured-image {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .featured-image[hidden] {
+    display: none;
+  }
+
+  .featured-image img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+
+  .featured-title {
+    margin: 0;
+    font-size: clamp(2.25rem, 9vw, 3.25rem);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .featured-title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .featured-title a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  .featured-by {
+    margin: 0.75rem 0 0;
+    font-weight: 700;
+  }
+
+  .featured-by a {
     color: var(--ink);
   }
 
-  .search input:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+  .featured-desc {
+    margin: 0.75rem 0 0;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.45;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .featured-desc:empty {
+    display: none;
+  }
+
+  .featured-meta {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.6rem;
+  }
+
+  .tile {
+    display: grid;
+    gap: 0.1rem;
+    height: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .tile:hover {
+    border-color: var(--accent);
+  }
+
+  .tile-label {
+    display: block;
+    font-weight: 600;
+  }
+
+  .tile-count {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .cooks {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
+
+  .cook-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: hsl(var(--hue) 55% 88%);
+    color: hsl(var(--hue) 45% 28%);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .avatar.large {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 0.9rem;
+  }
+
+  .more {
+    margin: 0.75rem 0 0;
+  }
+
+  .all-recipes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 2.5rem 0 0;
+    min-height: 3.25rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--paper);
+    font-weight: 600;
+    font-size: 1.05rem;
+    text-decoration: none;
+  }
+
+  .all-recipes:hover {
+    filter: brightness(1.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .avatar {
+      background: hsl(var(--hue) 30% 26%);
+      color: hsl(var(--hue) 60% 82%);
+    }
   }
 </style>
 
 <script>
-  const input = document.querySelector<HTMLInputElement>('#search')!;
-  const items = document.querySelectorAll<HTMLElement>('[data-search]');
-  const empty = document.querySelector<HTMLElement>('#no-results')!;
+  interface Featured {
+    url: string;
+    title: string;
+    description: string;
+    cook: string;
+    cookUrl: string;
+    meta: string;
+    image: string;
+    imageAlt: string;
+  }
 
-  const filter = () => {
-    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let visible = 0;
-    items.forEach((item) => {
-      const match = terms.every((term) => item.dataset.search!.includes(term));
-      item.hidden = !match;
-      if (match) visible++;
+  const recipes: Featured[] = JSON.parse(document.querySelector('#featured-data')!.textContent!);
+  const card = document.querySelector<HTMLElement>('#featured')!;
+  const image = card.querySelector<HTMLImageElement>('img')!;
+  let current = -1;
+
+  function show() {
+    let next = Math.floor(Math.random() * recipes.length);
+    if (recipes.length > 1 && next === current) next = (next + 1) % recipes.length;
+    current = next;
+    const recipe = recipes[current];
+    card.querySelectorAll<HTMLAnchorElement>('[data-field="url"]').forEach((a) => (a.href = recipe.url));
+    card.querySelector<HTMLAnchorElement>('[data-field="cookUrl"]')!.href = recipe.cookUrl;
+    card.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => {
+      el.textContent = recipe[el.dataset.text as keyof Featured];
     });
-    empty.hidden = visible > 0;
-  };
+    image.parentElement!.hidden = !recipe.image;
+    if (recipe.image) {
+      image.src = recipe.image;
+      image.alt = recipe.imageAlt;
+    }
+  }
 
-  input.value = new URLSearchParams(location.search).get('q') ?? '';
-  input.addEventListener('input', filter);
-  filter();
+  document.querySelector('#shuffle')!.addEventListener('click', show);
+  show();
 </script>

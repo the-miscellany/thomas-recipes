@@ -3,6 +3,7 @@ title: Lentil Lasagne
 description: A vegan lasagne with a red lentil sauce and cashew cream.
 contributor: Sam Thomas
 added: 2026-10-11
+category: Mains
 cookTime: 20–30 min in the oven
 tags: [Italian, pasta, dinner, vegan, lentils]
 ingredients:
