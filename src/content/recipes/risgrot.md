@@ -3,6 +3,7 @@ title: Risgrøt (Norwegian Rice Pudding)
 description: Creamy rice porridge with butter, sugar and cinnamon. Don't forget the almond!
 contributor: Sam Thomas
 added: 2026-10-11
+category: Baking & desserts
 servings: 6
 tags: [Norwegian, dessert, breakfast, Christmas]
 ingredients:

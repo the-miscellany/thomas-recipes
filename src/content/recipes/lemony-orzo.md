@@ -3,6 +3,7 @@ title: Lemony Orzo with Walnuts and Broccoli
 description: A one-tin baked orzo with roasted broccoli, lemon and parmesan.
 contributor: Jacqui Valters
 added: 2026-10-11
+category: Mains
 cookTime: 30 min
 tags: [pasta, dinner, vegetarian, one-pan]
 ingredients:

@@ -2,25 +2,92 @@
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import RecipeList from '../components/RecipeList.astro';
+import { CATEGORIES } from '../lib/categories';
+import { initials, slugify } from '../lib/slug';
 
 const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
+
+const countBy = (values: string[]) =>
+  values.reduce((counts, value) => counts.set(value, (counts.get(value) ?? 0) + 1), new Map<string, number>());
+
+const categoryCounts = countBy(recipes.map((r) => r.data.category));
+const categories = CATEGORIES.filter((c) => categoryCounts.has(c)).map((label) => ({
+  label,
+  slug: slugify(label),
+  count: categoryCounts.get(label)!,
+}));
+
+const cooks = [...countBy(recipes.map((r) => r.data.contributor))]
+  .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))
+  .map(([label, count]) => ({ label, slug: slugify(label), count }));
+
+const tagLabels = Object.fromEntries(recipes.flatMap((r) => r.data.tags.map((tag) => [slugify(tag), tag])));
+const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
 ---
 
 <Layout>
   <section class="intro">
     <h1>Family recipes</h1>
-    <p class="muted">
-      Recipes from our recipe book, plus the ones family and friends have shared with us.
-    </p>
+    <p class="muted">Recipes from our recipe book, plus the ones family and friends have shared with us.</p>
   </section>
 
-  <label class="search no-print">
-    <span class="visually-hidden">Search recipes</span>
-    <input type="search" id="search" placeholder={`Search ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}…`} autocomplete="off" />
-  </label>
+  <div class="filters no-print">
+    <label class="search">
+      <span class="visually-hidden">Search recipes</span>
+      <input type="search" id="search" placeholder={`Search ${recipes.length} recipes…`} autocomplete="off" />
+    </label>
+
+    <fieldset>
+      <legend>Category</legend>
+      <div class="chips" data-facet="category">
+        <button type="button" class="chip" data-value="" aria-pressed="true">All</button>
+        {
+          categories.map((c) => (
+            <button type="button" class="chip" data-value={c.slug} aria-pressed="false">
+              {c.label} <span class="count">{c.count}</span>
+            </button>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>From</legend>
+      <div class="chips" data-facet="by">
+        <button type="button" class="chip" data-value="" aria-pressed="true">Everyone</button>
+        {
+          cooks.map((c) => (
+            <button type="button" class="chip cook-chip" data-value={c.slug} aria-pressed="false" style={`--hue: ${hue(c.label)}`}>
+              <span class="avatar" aria-hidden="true">{initials(c.label)}</span>
+              {c.label} <span class="count">{c.count}</span>
+            </button>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    <div class="toolbar">
+      <div class="group-by" role="group" aria-label="Group recipes by">
+        <span class="muted">Group by</span>
+        <div class="segmented" data-facet="group">
+          <button type="button" data-value="category" aria-pressed="true">Category</button>
+          <button type="button" data-value="cook" aria-pressed="false">Cook</button>
+          <button type="button" data-value="az" aria-pressed="false">A–Z</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="status" aria-live="polite">
+      <span id="result-count"></span>
+      <button type="button" class="active-tag" id="active-tag" hidden></button>
+      <button type="button" class="clear" id="clear" hidden>Clear filters</button>
+    </p>
+  </div>
 
   <RecipeList recipes={recipes} />
-  <p id="no-results" class="muted" hidden>No recipes match that search.</p>
+  <p id="no-results" class="muted" hidden>No recipes match. Try clearing the filters.</p>
+
+  <script id="tag-labels" type="application/json" set:html={JSON.stringify(tagLabels).replace(/</g, '\\u003c')} />
 </Layout>
 
 <style>
@@ -33,11 +100,16 @@ const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.loc
     margin-top: 0;
   }
 
+  .filters {
+    margin: 0.5rem 0 1.25rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+
   .search input {
     width: 100%;
     font: inherit;
     padding: 0.7rem 0.9rem;
-    margin: 0.5rem 0 1.25rem;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--card);
@@ -49,6 +121,137 @@ const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.loc
     outline-offset: 1px;
   }
 
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.4rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  button {
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 0.9rem;
+  }
+
+  .cook-chip {
+    padding-left: 0.25rem;
+  }
+
+  .chip .count {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .chip[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+
+  .chip[aria-pressed='true'] .count {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: hsl(var(--hue) 55% 88%);
+    color: hsl(var(--hue) 45% 28%);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .group-by {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .segmented button {
+    min-height: 2.25rem;
+    padding: 0 0.85rem;
+    border: 0;
+    background: var(--card);
+    font-size: 0.9rem;
+  }
+
+  .segmented button + button {
+    border-left: 1px solid var(--line);
+  }
+
+  .segmented button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .active-tag,
+  .clear {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 0.9rem;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .active-tag {
+    text-decoration: none;
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;
@@ -56,25 +259,158 @@ const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.loc
     overflow: hidden;
     clip-path: inset(50%);
   }
+
+  @media (prefers-color-scheme: dark) {
+    .avatar {
+      background: hsl(var(--hue) 30% 26%);
+      color: hsl(var(--hue) 60% 82%);
+    }
+  }
 </style>
 
 <script>
-  const input = document.querySelector<HTMLInputElement>('#search')!;
-  const items = document.querySelectorAll<HTMLElement>('[data-search]');
-  const empty = document.querySelector<HTMLElement>('#no-results')!;
+  type Group = 'category' | 'cook' | 'az';
+  interface State {
+    q: string;
+    category: string;
+    by: string;
+    tag: string;
+    group: Group;
+  }
 
-  const filter = () => {
-    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let visible = 0;
-    items.forEach((item) => {
-      const match = terms.every((term) => item.dataset.search!.includes(term));
-      item.hidden = !match;
-      if (match) visible++;
-    });
-    empty.hidden = visible > 0;
+  const list = document.querySelector<HTMLUListElement>('#recipes')!;
+  const cards = [...list.querySelectorAll<HTMLLIElement>('.card')];
+  const search = document.querySelector<HTMLInputElement>('#search')!;
+  const count = document.querySelector<HTMLElement>('#result-count')!;
+  const activeTag = document.querySelector<HTMLButtonElement>('#active-tag')!;
+  const clear = document.querySelector<HTMLButtonElement>('#clear')!;
+  const empty = document.querySelector<HTMLElement>('#no-results')!;
+  const tagLabels: Record<string, string> = JSON.parse(document.querySelector('#tag-labels')!.textContent!);
+
+  const facetOrder = (facet: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>(`[data-facet="${facet}"] [data-value]`)]
+      .map((b) => b.dataset.value!)
+      .filter(Boolean);
+  const categoryOrder = facetOrder('category');
+  const cookOrder = facetOrder('by');
+
+  const params = new URLSearchParams(location.search);
+  const state: State = {
+    q: params.get('q') ?? '',
+    category: params.get('category') ?? '',
+    by: params.get('by') ?? '',
+    tag: params.get('tag') ?? '',
+    group: (['category', 'cook', 'az'].includes(params.get('group') ?? '') ? params.get('group') : 'category') as Group,
   };
 
-  input.value = new URLSearchParams(location.search).get('q') ?? '';
-  input.addEventListener('input', filter);
-  filter();
+  function writeUrl() {
+    const next = new URLSearchParams();
+    if (state.q) next.set('q', state.q);
+    if (state.category) next.set('category', state.category);
+    if (state.by) next.set('by', state.by);
+    if (state.tag) next.set('tag', state.tag);
+    if (state.group !== 'category') next.set('group', state.group);
+    const query = next.toString();
+    history.replaceState(null, '', query ? `?${query}` : location.pathname);
+  }
+
+  function heading(text: string) {
+    const li = document.createElement('li');
+    li.className = 'group-heading';
+    li.setAttribute('role', 'presentation');
+    li.textContent = text;
+    return li;
+  }
+
+  function render() {
+    const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const visible = cards.filter((card) => {
+      const d = card.dataset;
+      const match =
+        (!state.category || d.category === state.category) &&
+        (!state.by || d.by === state.by) &&
+        (!state.tag || d.tags!.split(' ').includes(state.tag)) &&
+        terms.every((term) => d.search!.includes(term));
+      card.hidden = !match;
+      return match;
+    });
+
+    const key = state.group === 'cook' ? 'by' : 'category';
+    const order = state.group === 'cook' ? cookOrder : categoryOrder;
+    const sorted = [...visible].sort((a, b) => {
+      if (state.group !== 'az') {
+        const diff = order.indexOf(a.dataset[key]!) - order.indexOf(b.dataset[key]!);
+        if (diff) return diff;
+      }
+      return a.dataset.title!.localeCompare(b.dataset.title!);
+    });
+
+    list.querySelectorAll('.group-heading').forEach((h) => h.remove());
+    let current = '';
+    for (const card of sorted) {
+      if (state.group !== 'az' && card.dataset[key] !== current) {
+        current = card.dataset[key]!;
+        list.append(heading(card.dataset[`${key}Label`]!));
+      }
+      list.append(card);
+    }
+    cards.filter((card) => card.hidden).forEach((card) => list.append(card));
+
+    document.querySelectorAll<HTMLElement>('[data-facet]').forEach((facet) => {
+      const value = state[facet.dataset.facet as keyof State];
+      facet.querySelectorAll<HTMLButtonElement>('[data-value]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.value === value));
+      });
+    });
+
+    const filtered = Boolean(state.q || state.category || state.by || state.tag);
+    count.textContent = filtered
+      ? `Showing ${visible.length} of ${cards.length} recipes`
+      : `${cards.length} recipes`;
+    activeTag.hidden = !state.tag;
+    activeTag.textContent = state.tag ? `Tag: ${tagLabels[state.tag] ?? state.tag} ×` : '';
+    clear.hidden = !filtered;
+    empty.hidden = visible.length > 0;
+    writeUrl();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-facet]').forEach((facet) => {
+    facet.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-value]');
+      if (!button) return;
+      const name = facet.dataset.facet as keyof State;
+      const value = button.dataset.value!;
+      if (name === 'group') state.group = value as Group;
+      else state[name] = state[name] === value ? '' : value;
+      render();
+    });
+  });
+
+  list.addEventListener('click', (event) => {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-filter="by"]');
+    if (!link) return;
+    event.preventDefault();
+    state.by = link.dataset.value!;
+    render();
+    document.querySelector('.filters')!.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  search.addEventListener('input', () => {
+    state.q = search.value;
+    render();
+  });
+
+  activeTag.addEventListener('click', () => {
+    state.tag = '';
+    render();
+  });
+
+  clear.addEventListener('click', () => {
+    Object.assign(state, { q: '', category: '', by: '', tag: '' });
+    search.value = '';
+    render();
+  });
+
+  search.value = state.q;
+  render();
 </script>

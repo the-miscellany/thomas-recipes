@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { CATEGORIES } from './lib/categories';
 
 const ingredientGroup = z.object({
   section: z.string(),
@@ -17,6 +18,7 @@ const recipes = defineCollection({
       source: z.string().optional(),
       sourceUrl: z.url().optional(),
       added: z.coerce.date(),
+      category: z.enum(CATEGORIES),
       servings: z.number().optional(),
       yield: z.string().optional(),
       prepTime: z.string().optional(),

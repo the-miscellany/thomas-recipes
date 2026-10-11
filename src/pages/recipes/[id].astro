@@ -3,7 +3,8 @@ import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import { extractSteps, parseIngredient, toIsoDuration } from '../../lib/quantity';
-import { tagSlug } from '../../lib/slug';
+import Cook from '../../components/Cook.astro';
+import { slugify } from '../../lib/slug';
 
 export async function getStaticPaths() {
   const recipes = await getCollection('recipes');
@@ -63,15 +64,16 @@ const facts = [
     <header>
       <h1>{data.title}</h1>
       {data.description && <p class="lede">{data.description}</p>}
-      <p class="byline muted">
-        From {data.contributor}{data.source && <> · {data.sourceUrl ? <a href={data.sourceUrl}>{data.source}</a> : data.source}</>}
-      </p>
+      <div class="byline">
+        <Cook name={data.contributor} size="large" />
+        {data.source && <p class="source muted">{data.sourceUrl ? <a href={data.sourceUrl}>{data.source}</a> : data.source}</p>}
+      </div>
       {
         data.tags.length > 0 && (
           <ul class="tags no-print">
             {data.tags.map((tag) => (
               <li>
-                <a class="tag" href={`/tags/${tagSlug(tag)}/`}>
+                <a class="tag" href={`/?tag=${slugify(tag)}`}>
                   {tag}
                 </a>
               </li>
@@ -163,8 +165,16 @@ const facts = [
   }
 
   .byline {
-    margin: 0 0 0.75rem;
-    font-size: 0.95rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    margin: 0.5rem 0 0.9rem;
+  }
+
+  .source {
+    margin: 0;
+    font-size: 0.9rem;
   }
 
   .hero {

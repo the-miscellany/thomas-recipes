@@ -3,6 +3,7 @@ title: Galette Batter
 description: Buckwheat batter for Breton-style savoury crêpes.
 contributor: Sam Thomas
 added: 2026-10-11
+category: Breakfast
 yield: 2 galettes
 tags: [French, breakfast, vegan]
 ingredients:

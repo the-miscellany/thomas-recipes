@@ -5,6 +5,7 @@ contributor: Sam Thomas
 source: Adapted from Melissa Clark, NYT Cooking
 sourceUrl: https://cooking.nytimes.com/recipes/1017949-spicy-peanut-stew-with-ginger-and-tomato
 added: 2026-10-11
+category: Mains
 cookTime: 1 hr
 tags: [stew, dinner, vegan]
 ingredients:

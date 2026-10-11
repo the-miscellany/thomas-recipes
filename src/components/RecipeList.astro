@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { tagSlug } from '../lib/slug';
+import Cook from './Cook.astro';
+import { slugify } from '../lib/slug';
 
 interface Props {
   recipes: CollectionEntry<'recipes'>[];
@@ -9,28 +10,30 @@ interface Props {
 const { recipes } = Astro.props;
 ---
 
-<ul class="recipe-list">
+<ul class="recipe-list" id="recipes">
   {
     recipes.map(({ id, data }) => (
       <li
-        data-search={[data.title, data.description, data.contributor, ...data.tags].filter(Boolean).join(' ').toLowerCase()}
+        class="card"
+        data-title={data.title}
+        data-category={slugify(data.category)}
+        data-category-label={data.category}
+        data-by={slugify(data.contributor)}
+        data-by-label={data.contributor}
+        data-tags={data.tags.map(slugify).join(' ')}
+        data-search={[data.title, data.description, data.contributor, data.category, ...data.tags]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()}
       >
         <a href={`/recipes/${id}/`} class="recipe-link">
           <span class="recipe-title">{data.title}</span>
           {data.description && <span class="recipe-desc">{data.description}</span>}
-          <span class="recipe-meta">from {data.contributor}</span>
         </a>
-        {data.tags.length > 0 && (
-          <ul class="tags">
-            {data.tags.map((tag) => (
-              <li>
-                <a class="tag" href={`/tags/${tagSlug(tag)}/`}>
-                  {tag}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div class="card-foot">
+          <Cook name={data.contributor} />
+          <span class="category">{data.category}</span>
+        </div>
       </li>
     ))
   }
@@ -45,7 +48,7 @@ const { recipes } = Astro.props;
     gap: 0.75rem;
   }
 
-  .recipe-list > li {
+  .card {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -57,7 +60,6 @@ const { recipes } = Astro.props;
     gap: 0.15rem;
     color: inherit;
     text-decoration: none;
-    margin-bottom: 0.5rem;
   }
 
   .recipe-title {
@@ -70,12 +72,31 @@ const { recipes } = Astro.props;
     color: var(--accent);
   }
 
-  .recipe-desc {
-    color: var(--ink);
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
   }
 
-  .recipe-meta {
+  .category {
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    text-align: right;
+  }
+
+  .recipe-list :global(.group-heading) {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0;
+  }
+
+  .recipe-list :global(.group-heading:first-child) {
+    margin-top: 0;
   }
 </style>

@@ -3,6 +3,7 @@ title: Indonesian Curry
 description: Tempeh and vegetables simmered in a fragrant coconut spice paste.
 contributor: Sam Thomas
 added: 2026-10-11
+category: Mains
 tags: [Indonesian, curry, dinner, vegan]
 ingredients:
   - section: Curry

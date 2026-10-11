@@ -3,6 +3,7 @@ title: Moroccan Mint Tea
 description: Sweet green tea with fresh mint, poured high for a foamy top.
 contributor: Sam Thomas
 added: 2026-10-11
+category: Drinks
 tags: [drinks, Moroccan, vegan]
 ingredients:
   - A large handful of fresh mint

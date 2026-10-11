@@ -5,6 +5,7 @@ contributor: Sam Thomas
 source: Easy pizza dough video
 sourceUrl: https://www.youtube.com/watch?v=-AuK92Jq4yQ
 added: 2026-10-11
+category: Breads & doughs
 tags: [bread, pizza, dinner]
 ingredients:
   - section: Yeast mix
