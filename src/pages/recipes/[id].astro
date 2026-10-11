@@ -59,7 +59,7 @@ const facts = [
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
 
   <article class="recipe">
-    <p class="back no-print"><a href="/">← All recipes</a></p>
+    <p class="back no-print"><a href="/recipes/">← All recipes</a></p>
 
     <header>
       <h1>{data.title}</h1>
@@ -73,7 +73,7 @@ const facts = [
           <ul class="tags no-print">
             {data.tags.map((tag) => (
               <li>
-                <a class="tag" href={`/?tag=${slugify(tag)}`}>
+                <a class="tag" href={`/recipes/?tag=${slugify(tag)}`}>
                   {tag}
                 </a>
               </li>

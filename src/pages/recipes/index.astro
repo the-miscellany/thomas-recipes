@@ -1,9 +1,11 @@
 ---
 import { getCollection } from 'astro:content';
-import Layout from '../layouts/Layout.astro';
-import RecipeList from '../components/RecipeList.astro';
-import { CATEGORIES } from '../lib/categories';
-import { initials, slugify } from '../lib/slug';
+import Layout from '../../layouts/Layout.astro';
+import RecipeList from '../../components/RecipeList.astro';
+import { CATEGORIES } from '../../lib/categories';
+import { initials, slugify } from '../../lib/slug';
+
+const TOP_COOKS = 8;
 
 const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
 
@@ -25,10 +27,10 @@ const tagLabels = Object.fromEntries(recipes.flatMap((r) => r.data.tags.map((tag
 const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
 ---
 
-<Layout>
+<Layout title="All recipes" description="Every recipe in the Thomas / Valters recipe book, by category and cook.">
   <section class="intro">
-    <h1>Family recipes</h1>
-    <p class="muted">Recipes from our recipe book, plus the ones family and friends have shared with us.</p>
+    <p class="back"><a href="/">← Home</a></p>
+    <h1>All recipes</h1>
   </section>
 
   <div class="filters no-print">
@@ -56,12 +58,25 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
       <div class="chips" data-facet="by">
         <button type="button" class="chip" data-value="" aria-pressed="true">Everyone</button>
         {
-          cooks.map((c) => (
-            <button type="button" class="chip cook-chip" data-value={c.slug} aria-pressed="false" style={`--hue: ${hue(c.label)}`}>
+          cooks.map((c, i) => (
+            <button
+              type="button"
+              class:list={['chip', 'cook-chip', { extra: i >= TOP_COOKS }]}
+              data-value={c.slug}
+              aria-pressed="false"
+              style={`--hue: ${hue(c.label)}`}
+            >
               <span class="avatar" aria-hidden="true">{initials(c.label)}</span>
               {c.label} <span class="count">{c.count}</span>
             </button>
           ))
+        }
+        {
+          cooks.length > TOP_COOKS && (
+            <button type="button" class="chip more-cooks" id="more-cooks">
+              +{cooks.length - TOP_COOKS} more
+            </button>
+          )
         }
       </div>
     </fieldset>
@@ -93,11 +108,11 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
 <style>
   .intro h1 {
     font-size: 2rem;
-    margin: 1rem 0 0.25rem;
+    margin: 0.5rem 0 0.25rem;
   }
 
-  .intro p {
-    margin-top: 0;
+  .back {
+    margin: 0.5rem 0 0;
   }
 
   .filters {
@@ -163,6 +178,14 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
 
   .cook-chip {
     padding-left: 0.25rem;
+  }
+
+  .chips:not(.show-all) .extra:not([aria-pressed='true']) {
+    display: none;
+  }
+
+  .more-cooks {
+    color: var(--accent);
   }
 
   .chip .count {
@@ -345,6 +368,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
       return a.dataset.title!.localeCompare(b.dataset.title!);
     });
 
+    list.dataset.group = state.group;
     list.querySelectorAll('.group-heading').forEach((h) => h.remove());
     let current = '';
     for (const card of sorted) {
@@ -409,6 +433,12 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     Object.assign(state, { q: '', category: '', by: '', tag: '' });
     search.value = '';
     render();
+  });
+
+  document.querySelector('#more-cooks')?.addEventListener('click', (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.parentElement!.classList.add('show-all');
+    button.remove();
   });
 
   search.value = state.q;

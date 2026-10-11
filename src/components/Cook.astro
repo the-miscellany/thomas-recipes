@@ -11,7 +11,7 @@ const slug = slugify(name);
 const hue = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
 ---
 
-<a class:list={['cook', size]} href={`/?by=${slug}`} data-filter="by" data-value={slug} style={`--hue: ${hue}`}>
+<a class:list={['cook', size]} href={`/recipes/?by=${slug}`} data-filter="by" data-value={slug} style={`--hue: ${hue}`}>
   <span class="avatar" aria-hidden="true">{initials(name)}</span>
   <span class="name">{name}</span>
 </a>
