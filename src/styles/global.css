@@ -74,15 +74,21 @@ main {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
 }
 
 .site-name {
   font-family: var(--serif);
+  white-space: nowrap;
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
+}
+
+.site-name:hover {
+  color: var(--accent);
 }
 
 .site-header nav {
