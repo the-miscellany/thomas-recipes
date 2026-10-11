@@ -1,57 +1,156 @@
 # Thomas Family Recipes
 
-Family recipes from our recipe book, published at [recipes.thomasarchive.com](https://recipes.thomasarchive.com). Part of [The Thomas Archive](https://thomasarchive.com).
+Recipes from the Thomas / Valters recipe book, plus the ones family and friends share with us. Live at [recipes.thomasarchive.com](https://recipes.thomasarchive.com), and part of [The Thomas Archive](https://thomasarchive.com).
 
-Built with [Astro](https://astro.build). Each recipe is a Markdown file, and the site is fully static.
+It's a small static site built with [Astro](https://astro.build). Every recipe is a Markdown file in this repo, so adding one means adding a file.
 
-## Commands
+## What's on the site
 
-| Command           | Action                                   |
-| :---------------- | :--------------------------------------- |
-| `npm install`     | Install dependencies                     |
-| `npm run dev`     | Start the dev server at `localhost:4321` |
-| `npm run build`   | Build the site to `./dist/`              |
-| `npm run preview` | Preview the production build             |
+- **Home page:** a random featured recipe, browsing by category and by cook, and a link to every recipe.
+- **All recipes (`/recipes/`):** search, category and cook filters, and grouping by category, cook or A–Z. Filters are kept in the URL, so `/recipes/?by=rae-valters` shows all of Rae's recipes.
+- **Recipe pages:** made for cooking from a phone. Ingredients can be ticked off, steps can be tapped as done, quantities scale ½× to 3×, "Keep screen on" stops the phone from sleeping, and there's a clean print view.
 
-## Adding a recipe
+## Running it locally
 
-Create `src/content/recipes/<recipe-name>.md`. The file name becomes the URL (`/recipes/<recipe-name>/`).
+You need Node 22.12 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+The site runs at http://localhost:4321 and reloads as you edit. To try it on your phone, run `npm run dev -- --host` and open the "Network" address it prints on a phone on the same Wi-Fi.
+
+| Command           | What it does                                   |
+| :---------------- | :--------------------------------------------- |
+| `npm run dev`     | Start the dev server at `localhost:4321`       |
+| `npm run build`   | Build the site to `dist/` and check every recipe |
+| `npm run preview` | Serve the built site from `dist/`              |
+
+## Contributing
+
+There are three ways to add or change a recipe. Pick whichever suits you.
+
+1. **Send it to Sam.** A text, an email or a photo of the recipe card is enough. Say who should be credited and include any story or tips that go with it.
+2. **Edit on GitHub.** Make the change in your browser on github.com, with nothing to install. The steps are below.
+3. **Ask Claude.** If you use Claude Code, open this repo and describe the change, for example "add this photo to the boller recipe" or "add Mum's flapjack recipe from this photo". `CLAUDE.md` tells Claude the house rules.
+
+Whichever way you choose, changes go through a pull request, and the site updates once it's merged into `master`.
+
+### Finding a recipe's file
+
+Each recipe lives in `src/content/recipes/`, and its file is named after the end of its web address. For example, `recipes.thomasarchive.com/recipes/boller/` is `src/content/recipes/boller.md`.
+
+### Adding a new recipe
+
+1. Create `src/content/recipes/<recipe-name>.md`. Use lowercase words separated by hyphens. The file name becomes the web address, so choose it carefully; changing it later breaks links people have shared.
+2. Fill it in using the [recipe template](#recipe-template) below. Set `added` to today's date.
+3. If you're working locally, run `npm run build`. It fails with a clear message if a field is missing or misspelled.
+4. Open a pull request.
+
+On GitHub: go to `src/content/recipes/`, choose **Add file → Create new file**, name it `<recipe-name>.md`, paste in the template and fill it out. Then choose **Commit changes… → Create a new branch… → Propose changes**.
+
+### Updating a recipe
+
+**Adding a photo**
+1. Add the photo to `src/content/recipes/images/`, named after the recipe, for example `boller.jpg`. On GitHub, open that folder and use **Add file → Upload files**.
+2. In the recipe's file, add two lines to the frontmatter, the section between the `---` lines:
+   ```yaml
+   image: ./images/boller.jpg
+   imageAlt: Golden boller cooling on wire racks
+   ```
+   `imageAlt` describes the photo for people using screen readers.
+3. To replace an existing photo, upload the new one with the same file name.
+
+See the [photo tips](#photo-tips) for sizes and cropping. Phone photos can carry the location where they were taken, so it's worth turning that off or removing it before uploading.
+
+**Adding a story or tips**
+- Tips, substitutions and variations go under a `## Notes` heading at the end of the file.
+- A story about the recipe, such as where it came from, who made it, or when it gets cooked, goes under its own `## The story` heading after the notes.
+- Short notes from another cook can be credited by name, for example `## Notes from Mat Thomas`.
+
+**Changing the recipe**
+- **Ingredients:** edit the list under `ingredients:`. Keep the quantity at the start of each line.
+- **Steps:** edit the numbered list under `## Steps`. The numbers don't need to be in order, since the site numbers steps itself.
+- **Category, tags, times or servings:** edit those fields in the frontmatter.
+- **The person credited:** leave `contributor` as it is unless the credit was wrong. If you've changed someone else's recipe a lot, add a line under `## Notes` saying what you changed.
+- **Removing a recipe:** delete its file, along with its photo if it has one.
+
+On GitHub: open the recipe's file, click the **pencil icon** (Edit this file), make your change, then choose **Commit changes… → Create a new branch… → Propose changes**.
+
+### Recipe template
 
 ```markdown
 ---
 title: Grandma's Cornbread
-description: One line shown in the recipe list. # optional
-contributor: Grandma Thomas
+description: One line shown on the home page and in link previews. # optional
+contributor: Jacqui Valters
 source: Recipe book, p. 12 # optional
-sourceUrl: https://example.com/original # optional, links the source
+sourceUrl: https://example.com/original # optional, makes the source a link
 added: 2026-10-11
-category: Breads & doughs # one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks
-servings: 8 # optional, enables the servings count in the scaler
-yield: One 9-inch pan # optional
+category: Breads & doughs
+servings: 8 # optional, shown and scaled on the page
+yield: One 9-inch pan # optional, for things that aren't "servings"
 prepTime: 10 min # optional
 cookTime: 25 min # optional
 tags: [bread, side]
-image: ./images/cornbread.jpg # optional, relative to this file
-imageAlt: Cornbread in a cast iron pan # optional
+image: ./images/cornbread.jpg # optional
+imageAlt: Cornbread in a cast iron pan # optional, describes the photo
 ingredients:
   - 1 cup cornmeal
   - 1 cup flour
-  # or group them:
-  # - section: Topping
-  #   items:
-  #     - 2 tbsp honey
+  - section: Topping # optional groups
+    items:
+      - 2 tbsp honey
 ---
 
 ## Steps
 
 1. Each step is a numbered list item.
-2. Steps can be tapped off while cooking.
+2. Use several `##` headings with their own numbered lists for recipes in parts.
 
 ## Notes
 
-Stories, substitutions, tips.
+Tips, substitutions and variations.
+
+## The story
+
+Where the recipe came from, who made it, when it gets cooked.
 ```
 
-Start each ingredient with its quantity (`2`, `1/2`, `1 1/2`, `½` or `2-3`) so the ½×/2×/3× scaler can adjust it. Lines without a leading number are left unchanged.
+**Category** must be one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks. The list lives in `src/lib/categories.ts`.
 
-Put photos in `src/content/recipes/images/`. They're resized automatically.
+**Ingredients** should start with the quantity (`2`, `400g`, `1/2`, `1 1/2`, `½` or `2-3`) so the scaler can adjust it. Lines without a leading number, like "Salt and pepper", are left as they are. Only the first number on a line is scaled, so put alternatives on their own line rather than in brackets.
+
+**Contributor** is the person's full name, spelled the same way every time, because it's used to group and filter recipes.
+
+### Photo tips
+
+Photos go in `src/content/recipes/images/`, named after the recipe. Use a landscape or portrait photo at least 1200px wide. The site serves resized copies with the metadata removed, but the original you upload is public in this repo. The photo is cropped to 4:3 at the top of the recipe page and 3:2 when featured, so keep the food near the middle.
+
+## Writing style
+
+- **British English:** aubergine, courgette, coriander, plain flour, tomato purée, chilli, hob.
+- **Keep each cook's own measurements:** cups, °F or grams, whatever they wrote.
+- **Credit published sources and reword them.** If a recipe comes from a book, website or video, say so in `source` and link it in `sourceUrl`. Write the steps in your own words rather than copying them, because the site is public. Ingredient lists are fine to keep.
+
+## Project layout
+
+```text
+src/
+  content/recipes/     one Markdown file per recipe
+  content/recipes/images/  recipe photos
+  content.config.ts    the recipe fields and their rules
+  lib/categories.ts    the category list
+  lib/quantity.ts      ingredient quantity parsing for the scaler
+  pages/index.astro    home page
+  pages/recipes/       all-recipes page and individual recipe pages
+  pages/about.astro    about page
+  components/          recipe list and cook avatar
+  layouts/Layout.astro page shell, header and footer
+  styles/global.css    colours, fonts and shared styles
+```
+
+## Deploying
+
+The site is hosted on Netlify, which builds it from `master` using the settings in `netlify.toml`. Every merge to `master` goes live within a minute or two. Each pull request also gets its own Netlify preview link, posted on the PR, so you can check a change before merging it. DNS for thomasarchive.com is also on Netlify.
