@@ -5,6 +5,8 @@ contributor: Sam Thomas
 added: 2026-10-11
 category: Mains
 tags: [Indonesian, curry, dinner, vegan]
+image: ./images/indonesian-curry.jpg
+imageAlt: Indonesian curry with green beans and carrots, served with rice, yogurt and roti
 ingredients:
   - section: Curry
     items:

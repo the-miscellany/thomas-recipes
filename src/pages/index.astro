@@ -34,7 +34,7 @@ const featured = await Promise.all(
     cook: data.contributor,
     cookUrl: `/recipes/?by=${slugify(data.contributor)}`,
     meta: [data.category, data.cookTime ?? data.prepTime].filter(Boolean).join(' · '),
-    image: data.image ? (await getImage({ src: data.image, width: 1200 })).src : '',
+    image: data.image ? (await getImage({ src: data.image, width: Math.min(1200, data.image.width) })).src : '',
     imageAlt: data.imageAlt ?? data.title,
   })),
 );

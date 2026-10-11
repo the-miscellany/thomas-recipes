@@ -83,7 +83,7 @@ const facts = [
       }
     </header>
 
-    {data.image && <Image src={data.image} alt={data.imageAlt ?? data.title} class="hero" widths={[480, 800, 1200]} sizes="(min-width: 42rem) 42rem, 100vw" />}
+    {data.image && <Image src={data.image} alt={data.imageAlt ?? data.title} class="hero" loading="eager" fetchpriority="high" widths={[480, 800, 1200].filter((w) => w <= data.image!.width).concat(data.image.width < 480 ? [data.image.width] : [])} sizes="(min-width: 42rem) 42rem, 100vw" />}
 
     {
       facts.length > 0 && (
