@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { title, description = 'Family recipes from the Thomas / Valters recipe book, shared with friends.', image } = Astro.props;
-const siteName = 'Thomas Family Recipes';
+const siteName = 'Thomas Family & Friends';
 const fullTitle = title ? `${title} · ${siteName}` : siteName;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
