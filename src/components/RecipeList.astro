@@ -1,7 +1,9 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
 import Cook from './Cook.astro';
 import { slugify } from '../lib/slug';
+import { CATEGORY_STYLE, tilt } from '../lib/categories';
 
 interface Props {
   recipes: CollectionEntry<'recipes'>[];
@@ -12,29 +14,43 @@ const { recipes } = Astro.props;
 
 <ul class="recipe-list" id="recipes">
   {
-    recipes.map(({ id, data }) => (
-      <li
-        class="card"
-        data-title={data.title}
-        data-category={slugify(data.category)}
-        data-category-label={data.category}
-        data-by={slugify(data.contributor)}
-        data-by-label={data.contributor}
-        data-tags={data.tags.map(slugify).join(' ')}
-        data-search={[data.title, data.description, data.contributor, data.category, ...data.tags]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()}
-      >
-        <a href={`/recipes/${id}/`} class="recipe-link">
-          <span class="recipe-title">{data.title}</span>
-        </a>
-        <div class="card-foot">
-          <Cook name={data.contributor} />
-          <span class="category">{data.category}</span>
-        </div>
-      </li>
-    ))
+    recipes.map(({ id, data }) => {
+      const style = CATEGORY_STYLE[data.category];
+      return (
+        <li
+          class="card cat"
+          style={`--hue: ${style.hue}; --tilt: ${tilt(id)}deg`}
+          data-title={data.title}
+          data-category={slugify(data.category)}
+          data-category-label={data.category}
+          data-category-emoji={style.emoji}
+          data-by={slugify(data.contributor)}
+          data-by-label={data.contributor}
+          data-tags={data.tags.map(slugify).join(' ')}
+          data-search={[data.title, data.description, data.contributor, data.category, ...data.tags]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()}
+        >
+          <div class="art" aria-hidden="true">
+            {data.image ? (
+              <Image src={data.image} alt="" widths={[320, 640].filter((w) => w <= data.image!.width)} sizes="20rem" loading="lazy" />
+            ) : (
+              <span class="emoji">{data.emoji ?? style.emoji}</span>
+            )}
+          </div>
+          <div class="body">
+            <span class="category">{data.category}</span>
+            <a href={`/recipes/${id}/`} class="recipe-link">
+              <span class="recipe-title">{data.title}</span>
+            </a>
+            <div class="card-foot">
+              <Cook name={data.contributor} />
+            </div>
+          </div>
+        </li>
+      );
+    })
   }
 </ul>
 
@@ -44,31 +60,103 @@ const { recipes } = Astro.props;
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+    gap: 1.5rem 1.25rem;
   }
 
   .card {
+    position: relative;
     display: grid;
-    gap: 0.35rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--line);
+    grid-template-rows: auto 1fr;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border-top: 6px solid var(--cat);
+    transform: rotate(var(--tilt));
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .card:hover,
+  .card:focus-within {
+    transform: rotate(0deg) translateY(-4px);
+    box-shadow: var(--shadow-lift);
   }
 
   .card[hidden] {
     display: none;
   }
 
-  .recipe-link {
+  .art {
+    position: relative;
     display: grid;
-    gap: 0.15rem;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 30%, color-mix(in oklab, var(--cat) 25%, transparent) 0 0.35rem, transparent 0.4rem) 0 0 / 2.2rem 2.2rem,
+      var(--cat-soft);
+  }
+
+  .art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .emoji {
+    font-size: 3.4rem;
+    line-height: 1;
+    filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.18));
+    transition: transform 0.25s ease;
+  }
+
+  .card:hover .emoji {
+    transform: scale(1.12) rotate(-8deg);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+
+  .category {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cat-ink);
+  }
+
+  .recipe-list[data-group='category'] .category {
+    display: none;
+  }
+
+  .recipe-link {
     color: inherit;
     text-decoration: none;
   }
 
+  .recipe-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
   .recipe-title {
-    font-family: var(--serif);
-    font-size: 1.15rem;
-    font-weight: 600;
+    font-family: var(--display);
+    font-variation-settings: 'SOFT' 100, 'WONK' 1;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.15;
   }
 
   .recipe-link:hover .recipe-title {
@@ -76,29 +164,42 @@ const { recipes } = Astro.props;
   }
 
   .card-foot {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
     font-size: 0.9rem;
   }
 
-  .category {
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  .recipe-list[data-group="category"] .category {
-    display: none;
-  }
-
   .recipe-list :global(.group-heading) {
-    font-family: var(--serif);
-    font-size: 1.35rem;
-    font-weight: 600;
-    margin: 1.75rem 0 0.25rem;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.25rem 0 -0.5rem;
+    font-family: var(--display);
+    font-variation-settings: 'SOFT' 100, 'WONK' 1;
+    font-size: 1.6rem;
+    font-weight: 800;
   }
 
   .recipe-list :global(.group-heading:first-child) {
     margin-top: 0;
+  }
+
+  .recipe-list :global(.group-heading .heading-emoji) {
+    font-size: 1.5rem;
+  }
+
+  .recipe-list :global(.group-heading::after) {
+    content: '';
+    flex: 1;
+    border-top: 2px dashed var(--line);
+  }
+
+  @media print {
+    .card {
+      transform: none;
+      box-shadow: none;
+      border: 1px solid #ccc;
+    }
   }
 </style>

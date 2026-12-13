@@ -5,6 +5,7 @@ contributor: Michael Valters
 source: Adapted from the Hairy Bikers
 added: 2026-10-11
 category: Mains
+emoji: 🍲
 cookTime: 1 hr
 tags: [British, dinner, vegetarian, beans]
 ingredients:

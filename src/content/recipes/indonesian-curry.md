@@ -4,6 +4,7 @@ description: Tempeh and vegetables simmered in a fragrant coconut spice paste.
 contributor: Sam Thomas
 added: 2026-10-11
 category: Mains
+emoji: 🥥
 tags: [Indonesian, curry, dinner, vegan]
 image: ./images/indonesian-curry.jpg
 imageAlt: Indonesian curry with tempeh, green beans and carrots, served with yellow rice, yogurt, lime and roti

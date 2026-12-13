@@ -5,6 +5,7 @@ import Layout from '../../layouts/Layout.astro';
 import { extractSteps, parseIngredient, toIsoDuration } from '../../lib/quantity';
 import Cook from '../../components/Cook.astro';
 import { slugify } from '../../lib/slug';
+import { CATEGORY_STYLE } from '../../lib/categories';
 
 export async function getStaticPaths() {
   const recipes = await getCollection('recipes');
@@ -25,6 +26,8 @@ const groups = data.ingredients.reduce<{ section?: string; items: string[] }[]>(
   }
   return acc;
 }, []);
+
+const style = CATEGORY_STYLE[data.category];
 
 const allIngredients = groups.flatMap((g) => g.items);
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
@@ -58,10 +61,12 @@ const facts = [
 <Layout title={data.title} description={data.description ?? `${data.title}, from the Thomas / Valters recipe book.`} image={data.image?.src}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
 
-  <article class="recipe">
+  <article class="recipe cat" style={`--hue: ${style.hue}`}>
     <p class="back no-print"><a href="/recipes/">← All recipes</a></p>
 
     <header>
+      {!data.image && <span class="badge" aria-hidden="true">{data.emoji ?? style.emoji}</span>}
+      <a class="category" href={`/recipes/?category=${slugify(data.category)}`}>{data.category}</a>
       <h1>{data.title}</h1>
       {data.description && <p class="lede">{data.description}</p>}
       <div class="byline">
@@ -112,7 +117,7 @@ const facts = [
       <button type="button" id="print">Print</button>
     </div>
 
-    <section class="ingredients">
+    <section class="ingredients paper">
       <h2>Ingredients</h2>
       {
         groups.map((group) => (
@@ -143,20 +148,65 @@ const facts = [
       }
     </section>
 
-    <section class="method">
+    <section class="method paper">
       <Content />
     </section>
   </article>
 </Layout>
 
 <style>
+  .recipe {
+    max-width: var(--measure);
+    margin: 0 auto;
+  }
+
+  header {
+    position: relative;
+  }
+
+  .badge {
+    float: right;
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    margin: 0.75rem 0 0.5rem 1rem;
+    border-radius: 50%;
+    background: var(--cat-soft);
+    border: 4px solid var(--card);
+    box-shadow: 0 0 0 2px var(--cat), var(--shadow);
+    font-size: 2.6rem;
+    transform: rotate(8deg);
+  }
+
+  .category {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cat-ink);
+    text-decoration: none;
+  }
+
+  .category:hover {
+    text-decoration: underline;
+  }
+
+  .paper {
+    margin-top: 1.5rem;
+    padding: 0.25rem 1.25rem 1rem;
+  }
+
   .back {
     margin: 0.5rem 0 0;
   }
 
   header h1 {
-    font-size: 2.1rem;
-    margin: 0.75rem 0 0.4rem;
+    font-size: clamp(2.2rem, 8vw, 3rem);
+    font-weight: 900;
+    margin: 0.25rem 0 0.5rem;
   }
 
   .lede {
@@ -191,16 +241,16 @@ const facts = [
     gap: 0.5rem;
     margin: 1.25rem 0 0;
     padding: 0.75rem 1rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    background: var(--cat-soft);
+    border-radius: var(--radius);
   }
 
   .facts dt {
     font-size: 0.75rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--muted);
+    color: var(--cat-ink);
   }
 
   .facts dd {
@@ -245,7 +295,7 @@ const facts = [
   }
 
   button[aria-pressed='true'] {
-    background: var(--accent);
+    background: var(--ink);
     color: var(--paper);
   }
 
@@ -315,9 +365,11 @@ const facts = [
     width: 1.9rem;
     height: 1.9rem;
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
+    background: var(--cat-soft);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--cat);
+    font-family: var(--display);
+    font-weight: 800;
     display: grid;
     place-items: center;
     font-size: 0.95rem;
@@ -329,16 +381,17 @@ const facts = [
 
   .method :global(ol > li.done::before) {
     content: '✓';
-    background: var(--accent);
-    color: var(--paper);
+    background: var(--cat);
+    color: var(--card);
+    box-shadow: none;
   }
 
   .method :global(blockquote) {
     margin: 1.5rem 0;
     padding: 0.75rem 1rem;
-    border-left: 3px solid var(--accent);
-    background: var(--card);
-    border-radius: 0 8px 8px 0;
+    border-left: 4px solid var(--cat);
+    background: var(--cat-soft);
+    border-radius: 0 10px 10px 0;
   }
 
   .method :global(blockquote p) {
@@ -346,6 +399,14 @@ const facts = [
   }
 
   @media print {
+    .badge {
+      display: none;
+    }
+
+    .paper {
+      padding: 0;
+    }
+
     .ingredients label {
       padding: 0.15rem 0;
     }

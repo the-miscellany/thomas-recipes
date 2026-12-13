@@ -19,6 +19,7 @@ const recipes = defineCollection({
       sourceUrl: z.url().optional(),
       added: z.coerce.date(),
       category: z.enum(CATEGORIES),
+      emoji: z.string().optional(),
       servings: z.number().optional(),
       yield: z.string().optional(),
       prepTime: z.string().optional(),

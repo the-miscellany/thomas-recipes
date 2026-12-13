@@ -5,6 +5,7 @@ contributor: Angela Thomas
 source: From the kitchen of Angela Thomas, with notes from Mat Thomas
 added: 2026-10-11
 category: Baking & desserts
+emoji: 🍞
 yield: 12–16 boller
 cookTime: 15–20 min
 tags: [baking, bread, Norwegian, sweet]

@@ -4,6 +4,7 @@ description: A vegan Wellington with a black bean, lentil, mushroom and chestnut
 contributor: Rae Valters
 added: 2026-12-13
 category: Mains
+emoji: 🌰
 servings: 4
 prepTime: 1 hr, the day before
 cookTime: 40 min

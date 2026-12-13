@@ -4,6 +4,7 @@ description: Chilean fresh salsa of onion, coriander and tomato.
 contributor: Sam Thomas
 added: 2026-10-11
 category: Sides & sauces
+emoji: 🍅
 tags: [Chilean, condiment, quick, vegan]
 ingredients:
   - 1/4 onion (white or yellow), chopped very small
