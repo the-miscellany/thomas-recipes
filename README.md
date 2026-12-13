@@ -1,4 +1,4 @@
-# Thomas Family Recipes
+# Thomas Family & Friends
 
 Recipes from the Thomas / Valters recipe book, plus the ones family and friends share with us. Live at [recipes.thomasarchive.com](https://recipes.thomasarchive.com), and part of [The Thomas Archive](https://thomasarchive.com).
 
@@ -6,20 +6,20 @@ It's a small static site built with [Astro](https://astro.build). Every recipe i
 
 ## What's on the site
 
-- **Home page:** a random featured recipe, browsing by category and by cook, and a link to every recipe.
-- **All recipes (`/recipes/`):** search, category and cook filters, and grouping by category, cook or A–Z. Filters are kept in the URL, so `/recipes/?by=rae-valters` shows all of Rae's recipes.
-- **Recipe pages:** made for cooking from a phone. Ingredients can be ticked off, steps can be tapped as done, quantities scale ½× to 3×, "Keep screen on" stops the phone from sleeping, and there's a clean print view.
+- **Home page:** a "Browse all recipes" button (top and bottom), a random featured recipe with a "Something else" shuffle, and a row of category stickers.
+- **All recipes (`/recipes/`):** search, a row of category chips, a row of cooks, and a Group by menu (category, cook or A–Z). Each recipe is a card coloured by its category, showing its photo or, without one, its emoji. Filters are kept in the URL, so `/recipes/?by=rae-valters` shows all of Rae's recipes.
+- **Recipe pages:** made for cooking from a phone. The header has the category and an emoji badge (or the photo), and the ingredients and method sit on plain cards so they're easy to read at the hob. Ingredients can be ticked off, steps can be tapped as done, quantities scale ½× to 3×, "Keep screen on" stops the phone from sleeping, and there's a clean print view.
 
 ## Running it locally
 
-You need Node 22.12 or later.
+You need Node 24 (the version in `.nvmrc`, and what Netlify builds with).
 
 ```bash
 npm install
 npm run dev
 ```
 
-The site runs at http://localhost:4321 and reloads as you edit. To try it on your phone, run `npm run dev -- --host` and open the "Network" address it prints on a phone on the same Wi-Fi.
+The site runs at http://localhost:4321 and reloads as you edit. If you change the recipe fields in `src/content.config.ts`, restart the dev server; it doesn't pick up new fields until then. To try it on your phone, run `npm run dev -- --host` and open the "Network" address it prints on a phone on the same Wi-Fi.
 
 | Command           | What it does                                   |
 | :---------------- | :--------------------------------------------- |
@@ -119,7 +119,9 @@ Tips, substitutions and variations.
 Where the recipe came from, who made it, when it gets cooked.
 ```
 
-**Category** must be one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks. The list lives in `src/lib/categories.ts`.
+**Category** must be one of: Mains, Breakfast, Breads & doughs, Baking & desserts, Sides & sauces, Drinks. The list, and each category's colour and emoji, live in `src/lib/categories.ts`.
+
+**Emoji** is the one emoji that best matches the dish (🥧 for apple pie, 🫘 for beans on toast). It's shown on the recipe's card and page when there's no photo. Leave it out and the category's emoji is used instead.
 
 **Ingredients** should start with the quantity (`2`, `400g`, `1/2`, `1 1/2`, `½` or `2-3`) so the scaler can adjust it. Lines without a leading number, like "Salt and pepper", are left as they are. Only the first number on a line is scaled, so put alternatives on their own line rather than in brackets.
 
@@ -127,7 +129,7 @@ Where the recipe came from, who made it, when it gets cooked.
 
 ### Photo tips
 
-Photos go in `src/content/recipes/images/`, named after the recipe. Use a landscape or portrait photo at least 1200px wide. The site serves resized copies with the metadata removed, but the original you upload is public in this repo. The photo is cropped to 4:3 at the top of the recipe page and 3:2 when featured, so keep the food near the middle.
+Photos go in `src/content/recipes/images/`, named after the recipe. Use a landscape or portrait photo at least 1200px wide. The site serves resized copies with the metadata removed, but the original you upload is public in this repo. The photo is cropped from the centre: wide on the recipe cards and the home page, and 4:3 on the recipe page, so keep the food near the middle.
 
 ## Writing style
 
@@ -142,14 +144,15 @@ src/
   content/recipes/     one Markdown file per recipe
   content/recipes/images/  recipe photos
   content.config.ts    the recipe fields and their rules
-  lib/categories.ts    the category list
+  lib/categories.ts    the category list, with each category's colour and emoji
   lib/quantity.ts      ingredient quantity parsing for the scaler
   pages/index.astro    home page
   pages/recipes/       all-recipes page and individual recipe pages
   pages/about.astro    about page
-  components/          recipe list and cook avatar
+  components/          recipe card grid and cook avatar
   layouts/Layout.astro page shell, header and footer
-  styles/global.css    colours, fonts and shared styles
+  styles/global.css    colours (light and dark), gingham background and shared styles
+astro.config.mjs       site URL, sitemap and fonts (Fraunces and Caveat)
 ```
 
 ## Deploying
