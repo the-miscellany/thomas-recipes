@@ -3,9 +3,7 @@ import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import { CATEGORIES, CATEGORY_STYLE } from '../lib/categories';
-import { initials, slugify } from '../lib/slug';
-
-const TOP_COOKS = 8;
+import { slugify } from '../lib/slug';
 
 const recipes = (await getCollection('recipes')).sort((a, b) => a.data.title.localeCompare(b.data.title));
 
@@ -19,13 +17,6 @@ const categories = CATEGORIES.filter((c) => categoryCounts.has(c)).map((label) =
   count: categoryCounts.get(label)!,
   ...CATEGORY_STYLE[label],
 }));
-
-const allCooks = [...countBy(recipes.map((r) => r.data.contributor))]
-  .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))
-  .map(([label, count]) => ({ label, first: label.split(/\s+/)[0], slug: slugify(label), count }));
-const cooks = allCooks.slice(0, TOP_COOKS);
-
-const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
 
 const featured = await Promise.all(
   recipes.map(async ({ id, data }) => ({
@@ -48,6 +39,9 @@ const fallback = featured[0];
   <section class="intro">
     <h1>Family recipes</h1>
     <p class="lede">Recipes from our recipe book, plus the ones family and friends have shared with us.</p>
+    <p class="all-recipes">
+      <a href="/recipes/">Browse all {recipes.length} recipes <span aria-hidden="true">→</span></a>
+    </p>
   </section>
 
   <section class="featured" aria-labelledby="featured-heading">
@@ -87,34 +81,7 @@ const fallback = featured[0];
     </ul>
   </section>
 
-  <section aria-labelledby="cooks-heading">
-    <h2 id="cooks-heading">Who's cooking</h2>
-    <ul class="cooks">
-      {
-        cooks.map((c) => (
-          <li>
-            <a class="cook" href={`/recipes/?by=${c.slug}`} style={`--hue: ${hue(c.label)}`} title={c.label}>
-              <span class="avatar large" aria-hidden="true">{initials(c.label)}</span>
-              <span class="cook-name">{c.first}</span>
-              <span class="visually-hidden">{c.label.slice(c.first.length)}, {c.count} {c.count === 1 ? 'recipe' : 'recipes'}</span>
-            </a>
-          </li>
-        ))
-      }
-      {
-        allCooks.length > cooks.length && (
-          <li>
-            <a class="cook" href="/recipes/?group=cook">
-              <span class="avatar large more" aria-hidden="true">+{allCooks.length - cooks.length}</span>
-              <span class="cook-name">More</span>
-            </a>
-          </li>
-        )
-      }
-    </ul>
-  </section>
-
-  <p class="all-recipes">
+  <p class="all-recipes bottom">
     <a href="/recipes/">Browse all {recipes.length} recipes <span aria-hidden="true">→</span></a>
   </p>
 
@@ -122,11 +89,6 @@ const fallback = featured[0];
 </Layout>
 
 <style>
-  main > section {
-    max-width: var(--measure);
-    margin-inline: auto;
-  }
-
   .intro {
     margin-top: 1.5rem;
   }
@@ -264,8 +226,7 @@ const fallback = featured[0];
     transform: rotate(180deg);
   }
 
-  .stickers,
-  .cooks {
+  .stickers {
     list-style: none;
     padding: 0;
     margin: 0;
@@ -274,8 +235,7 @@ const fallback = featured[0];
     gap: 0.9rem 0.6rem;
   }
 
-  .sticker,
-  .cook {
+  .sticker {
     display: grid;
     justify-items: center;
     gap: 0.35rem;
@@ -301,25 +261,16 @@ const fallback = featured[0];
     transition: transform 0.18s ease;
   }
 
-  .sticker:hover .sticker-emoji,
-  .cook:hover .avatar {
+  .sticker:hover .sticker-emoji {
     transform: rotate(-10deg) scale(1.08);
   }
 
-  .cook .avatar {
-    width: 3.25rem;
-    height: 3.25rem;
-    font-size: 1.05rem;
-    transition: transform 0.18s ease;
-  }
-
-  .avatar.more {
-    --hue: 30;
-  }
-
   .all-recipes {
-    margin: 2.5rem auto 0;
-    max-width: var(--measure);
+    margin: 1.25rem 0 0;
+  }
+
+  .all-recipes.bottom {
+    margin-top: 2.5rem;
   }
 
   .all-recipes a {
