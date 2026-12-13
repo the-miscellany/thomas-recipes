@@ -89,6 +89,7 @@ source: Recipe book, p. 12 # optional
 sourceUrl: https://example.com/original # optional, makes the source a link
 added: 2026-10-11
 category: Breads & doughs
+emoji: 🌽 # optional, shown on the recipe card when there's no photo
 servings: 8 # optional, shown and scaled on the page
 yield: One 9-inch pan # optional, for things that aren't "servings"
 prepTime: 10 min # optional

@@ -17,7 +17,7 @@ Contributors usually hand over a photo of a handwritten page, a note, or a link.
 3. Don't invent quantities, temperatures or steps. If the source contradicts itself (an ingredient never used, two different amounts), keep it as written and tell the user.
 4. For recipes from published sources (books, websites, videos, TV chefs), keep the ingredient list, reword the method in your own words, and credit it with `source` and `sourceUrl`. The site is public, so never copy a published method word for word.
 5. Write in British English: aubergine, courgette, coriander, plain flour, bicarbonate of soda, tomato purée, chilli, hob, worktop, -ise spellings. Write "chopped coriander" when ground coriander is also in the recipe.
-6. Choose a `category` from `src/lib/categories.ts`. Ask before adding a new category.
+6. Choose a `category` from `src/lib/categories.ts`, and an `emoji` that best matches the dish (shown on the card when there's no photo). Ask before adding a new category; a new one also needs a colour and emoji in `CATEGORY_STYLE`.
 7. Start ingredient lines with the quantity, and put alternatives on their own line, so the scaler works (see `src/lib/quantity.ts`).
 8. If a recipe has no method at all, don't publish it. Tell the user what's missing.
 

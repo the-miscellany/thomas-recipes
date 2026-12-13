@@ -4,6 +4,7 @@ description: Spiced oat cookies, gooey or crunchy depending on how long you bake
 contributor: Sam Thomas
 added: 2026-10-11
 category: Baking & desserts
+emoji: 🍪
 cookTime: 7–10 min
 tags: [baking, cookies, dessert]
 ingredients:

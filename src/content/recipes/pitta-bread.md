@@ -4,6 +4,7 @@ description: A quick flatbread for hummus, butter or sandwiches.
 contributor: Sam Thomas
 added: 2026-10-11
 category: Breads & doughs
+emoji: 🫓
 yield: 2–4 pittas
 cookTime: 6–10 min
 tags: [bread, quick]

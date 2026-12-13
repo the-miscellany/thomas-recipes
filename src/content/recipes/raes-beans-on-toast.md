@@ -4,6 +4,7 @@ description: Smoky, saucy butter beans that beat anything from a tin.
 contributor: Rae Valters
 added: 2026-10-11
 category: Breakfast
+emoji: 🫘
 cookTime: 15 min
 tags: [breakfast, quick, vegan, beans]
 ingredients:

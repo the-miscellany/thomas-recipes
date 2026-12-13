@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import RecipeList from '../../components/RecipeList.astro';
-import { CATEGORIES } from '../../lib/categories';
+import { CATEGORIES, CATEGORY_STYLE } from '../../lib/categories';
 import { initials, slugify } from '../../lib/slug';
 
 const TOP_COOKS = 8;
@@ -17,6 +17,7 @@ const categories = CATEGORIES.filter((c) => categoryCounts.has(c)).map((label) =
   label,
   slug: slugify(label),
   count: categoryCounts.get(label)!,
+  ...CATEGORY_STYLE[label],
 }));
 
 const cooks = [...countBy(recipes.map((r) => r.data.contributor))]
@@ -29,24 +30,25 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
 
 <Layout title="All recipes" description="Every recipe in the Thomas / Valters recipe book, by category and cook.">
   <section class="intro">
-    <p class="back"><a href="/">← Home</a></p>
     <h1>All recipes</h1>
   </section>
 
   <div class="filters no-print">
     <label class="search">
       <span class="visually-hidden">Search recipes</span>
+      <span class="search-icon" aria-hidden="true">🔍</span>
       <input type="search" id="search" placeholder={`Search ${recipes.length} recipes…`} autocomplete="off" />
     </label>
 
     <fieldset>
-      <legend>Category</legend>
+      <legend class="visually-hidden">Category</legend>
       <div class="chips" data-facet="category">
         <button type="button" class="chip" data-value="" aria-pressed="true">All</button>
         {
           categories.map((c) => (
-            <button type="button" class="chip" data-value={c.slug} aria-pressed="false">
-              {c.label} <span class="count">{c.count}</span>
+            <button type="button" class="chip cat" data-value={c.slug} aria-pressed="false" style={`--hue: ${c.hue}`}>
+              <span aria-hidden="true">{c.emoji}</span>
+              {c.label}
             </button>
           ))
         }
@@ -54,7 +56,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     </fieldset>
 
     <fieldset>
-      <legend>From</legend>
+      <legend class="visually-hidden">Cook</legend>
       <div class="chips" data-facet="by">
         <button type="button" class="chip" data-value="" aria-pressed="true">Everyone</button>
         {
@@ -65,9 +67,10 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
               data-value={c.slug}
               aria-pressed="false"
               style={`--hue: ${hue(c.label)}`}
+              title={c.label}
             >
               <span class="avatar" aria-hidden="true">{initials(c.label)}</span>
-              {c.label} <span class="count">{c.count}</span>
+              {c.label.split(/\s+/)[0]}<span class="visually-hidden">{c.label.slice(c.label.split(/\s+/)[0].length)}</span>
             </button>
           ))
         }
@@ -81,22 +84,21 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
       </div>
     </fieldset>
 
-    <div class="toolbar">
-      <div class="group-by" role="group" aria-label="Group recipes by">
-        <span class="muted">Group by</span>
-        <div class="segmented" data-facet="group">
-          <button type="button" data-value="category" aria-pressed="true">Category</button>
-          <button type="button" data-value="cook" aria-pressed="false">Cook</button>
-          <button type="button" data-value="az" aria-pressed="false">A–Z</button>
-        </div>
-      </div>
+    <div class="status">
+      <p aria-live="polite">
+        <span id="result-count"></span>
+        <button type="button" class="active-tag" id="active-tag" hidden></button>
+        <button type="button" class="clear" id="clear" hidden>Clear</button>
+      </p>
+      <label class="group-by">
+        Group by
+        <select id="group">
+          <option value="category">Category</option>
+          <option value="cook">Cook</option>
+          <option value="az">A–Z</option>
+        </select>
+      </label>
     </div>
-
-    <p class="status" aria-live="polite">
-      <span id="result-count"></span>
-      <button type="button" class="active-tag" id="active-tag" hidden></button>
-      <button type="button" class="clear" id="clear" hidden>Clear filters</button>
-    </p>
   </div>
 
   <RecipeList recipes={recipes} />
@@ -106,34 +108,54 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
 </Layout>
 
 <style>
-  .intro h1 {
-    font-size: 2rem;
-    margin: 0.5rem 0 0.25rem;
+  .intro {
+    margin: 1rem 0 1.25rem;
   }
 
-  .back {
-    margin: 0.5rem 0 0;
+  .intro h1 {
+    font-size: clamp(2.4rem, 9vw, 3.4rem);
+    font-weight: 900;
+    margin: 0;
   }
 
   .filters {
-    margin: 0.5rem 0 1.25rem;
     display: grid;
-    gap: 0.9rem;
+    gap: 0.75rem;
+    margin: 0 0 1.75rem;
+  }
+
+  .search {
+    position: relative;
+    display: block;
+    max-width: 36rem;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   .search input {
     width: 100%;
     font: inherit;
-    padding: 0.7rem 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    border: 2px solid transparent;
+    border-radius: 999px;
     background: var(--card);
+    box-shadow: var(--shadow);
     color: var(--ink);
   }
 
+  .search input::placeholder {
+    color: var(--muted);
+  }
+
   .search input:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+    outline: none;
+    border-color: var(--accent);
   }
 
   fieldset {
@@ -143,41 +165,60 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     min-width: 0;
   }
 
-  legend {
-    padding: 0;
-    margin-bottom: 0.4rem;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-  }
-
   .chips {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -1rem;
+    padding: 0.15rem 1rem;
   }
 
-  button {
+  @media (min-width: 48rem) {
+    .chips {
+      flex-wrap: wrap;
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  button,
+  select {
     font: inherit;
     color: var(--ink);
     cursor: pointer;
   }
 
   .chip {
+    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
     min-height: 2.25rem;
-    padding: 0 0.8rem;
-    border: 1px solid var(--line);
+    padding: 0 0.85rem;
+    border: 0;
     border-radius: 999px;
-    background: var(--card);
+    background: color-mix(in oklab, var(--card) 70%, transparent);
     font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chip:hover {
+    background: var(--card);
   }
 
   .cook-chip {
-    padding-left: 0.25rem;
+    padding-left: 0.2rem;
+  }
+
+  .cook-chip .avatar {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-width: 0;
+    box-shadow: none;
+    font-size: 0.68rem;
   }
 
   .chips:not(.show-all) .extra:not([aria-pressed='true']) {
@@ -188,61 +229,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     color: var(--accent);
   }
 
-  .chip .count {
-    color: var(--muted);
-    font-size: 0.8rem;
-  }
-
   .chip[aria-pressed='true'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--paper);
-  }
-
-  .chip[aria-pressed='true'] .count {
-    color: inherit;
-    opacity: 0.8;
-  }
-
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 50%;
-    background: hsl(var(--hue) 55% 88%);
-    color: hsl(var(--hue) 45% 28%);
-    font-size: 0.7rem;
-    font-weight: 700;
-  }
-
-  .group-by {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.9rem;
-  }
-
-  .segmented {
-    display: inline-flex;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-
-  .segmented button {
-    min-height: 2.25rem;
-    padding: 0 0.85rem;
-    border: 0;
-    background: var(--card);
-    font-size: 0.9rem;
-  }
-
-  .segmented button + button {
-    border-left: 1px solid var(--line);
-  }
-
-  .segmented button[aria-pressed='true'] {
     background: var(--ink);
     color: var(--paper);
   }
@@ -251,10 +238,33 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    margin: 0;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
     font-size: 0.9rem;
     color: var(--muted);
+  }
+
+  .status p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .group-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .group-by select {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.3rem 0.5rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--card);
   }
 
   .active-tag,
@@ -263,6 +273,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     background: none;
     padding: 0;
     font-size: 0.9rem;
+    font-weight: 600;
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.15em;
@@ -271,23 +282,15 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
   .active-tag {
     text-decoration: none;
     background: var(--accent-soft);
+    color: var(--ink);
     border-radius: 999px;
-    padding: 0.1rem 0.6rem;
+    padding: 0.15rem 0.7rem;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .avatar {
-      background: hsl(var(--hue) 30% 26%);
-      color: hsl(var(--hue) 60% 82%);
-    }
+  #no-results {
+    margin: 2rem 0;
+    text-align: center;
+    font-size: 1.1rem;
   }
 </style>
 
@@ -308,6 +311,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
   const activeTag = document.querySelector<HTMLButtonElement>('#active-tag')!;
   const clear = document.querySelector<HTMLButtonElement>('#clear')!;
   const empty = document.querySelector<HTMLElement>('#no-results')!;
+  const groupSelect = document.querySelector<HTMLSelectElement>('#group')!;
   const tagLabels: Record<string, string> = JSON.parse(document.querySelector('#tag-labels')!.textContent!);
 
   const facetOrder = (facet: string) =>
@@ -337,11 +341,18 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     history.replaceState(null, '', query ? `?${query}` : location.pathname);
   }
 
-  function heading(text: string) {
+  function heading(text: string, emoji?: string) {
     const li = document.createElement('li');
     li.className = 'group-heading';
     li.setAttribute('role', 'presentation');
-    li.textContent = text;
+    if (emoji) {
+      const icon = document.createElement('span');
+      icon.className = 'heading-emoji';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = emoji;
+      li.append(icon);
+    }
+    li.append(text);
     return li;
   }
 
@@ -374,7 +385,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     for (const card of sorted) {
       if (state.group !== 'az' && card.dataset[key] !== current) {
         current = card.dataset[key]!;
-        list.append(heading(card.dataset[`${key}Label`]!));
+        list.append(heading(card.dataset[`${key}Label`]!, key === 'category' ? card.dataset.categoryEmoji : undefined));
       }
       list.append(card);
     }
@@ -394,6 +405,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     activeTag.hidden = !state.tag;
     activeTag.textContent = state.tag ? `Tag: ${tagLabels[state.tag] ?? state.tag} ×` : '';
     clear.hidden = !filtered;
+    groupSelect.value = state.group;
     empty.hidden = visible.length > 0;
     writeUrl();
   }
@@ -404,8 +416,7 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
       if (!button) return;
       const name = facet.dataset.facet as keyof State;
       const value = button.dataset.value!;
-      if (name === 'group') state.group = value as Group;
-      else state[name] = state[name] === value ? '' : value;
+      if (name !== 'group') state[name] = state[name] === value ? '' : value;
       render();
     });
   });
@@ -417,6 +428,11 @@ const hue = (name: string) => [...name].reduce((sum, char) => sum + char.charCod
     state.by = link.dataset.value!;
     render();
     document.querySelector('.filters')!.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  groupSelect.addEventListener('change', () => {
+    state.group = groupSelect.value as Group;
+    render();
   });
 
   search.addEventListener('input', () => {

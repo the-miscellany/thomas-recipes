@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { Font } from 'astro:assets';
 
 interface Props {
   title?: string;
@@ -11,6 +12,7 @@ const { title, description = 'Family recipes from the Thomas / Valters recipe bo
 const siteName = 'Thomas Family Recipes';
 const fullTitle = title ? `${title} · ${siteName}` : siteName;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
 ---
 
@@ -31,14 +33,25 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
     {ogImage && <meta property="og:image" content={ogImage} />}
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-hand" />
     <slot name="head" />
   </head>
   <body>
     <header class="site-header">
-      <a href="/" class="site-name">Thomas Family Recipes</a>
+      <a href="/" class="site-name">
+        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 12c-2 3 2 4 0 7M24 10c-2 3 2 4 0 7M31 12c-2 3 2 4 0 7" />
+          <path d="M9 23h30v9a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7zM5 25h4M39 25h4M8 23h32" />
+        </svg>
+        <span class="words">
+          <strong>Thomas Family &amp; Friends</strong>
+          <em>recipes</em>
+        </span>
+      </a>
       <nav>
-        <a href="/recipes/">Recipes</a>
-        <a href="/about/">About</a>
+        <a href="/recipes/" aria-current={path.startsWith('/recipes') ? 'page' : undefined}>Recipes</a>
+        <a href="/about/" aria-current={path.startsWith('/about') ? 'page' : undefined}>About</a>
         <a href="https://thomasarchive.com">Archive</a>
       </nav>
     </header>

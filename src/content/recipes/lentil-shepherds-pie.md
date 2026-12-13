@@ -4,6 +4,7 @@ description: Green lentils and walnuts under a fluffy mash.
 contributor: Sam Thomas
 added: 2026-10-11
 category: Mains
+emoji: 🥔
 tags: [British, dinner, vegetarian, lentils]
 ingredients:
   - Green lentils

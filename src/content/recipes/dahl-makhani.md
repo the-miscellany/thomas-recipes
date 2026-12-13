@@ -4,6 +4,7 @@ description: Slow-cooked black lentils, rich with tomato, butter and cream.
 contributor: Sam Thomas
 added: 2026-10-11
 category: Mains
+emoji: 🍛
 cookTime: 4–5 hours, plus overnight soaking
 tags: [Indian, lentils, dinner, vegetarian]
 ingredients:
