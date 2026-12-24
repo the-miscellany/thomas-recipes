@@ -66,6 +66,6 @@ Find the file from the recipe's URL: `/recipes/boller/` is `src/content/recipes/
 
 ## Git
 
-- Never commit directly to `master`; it deploys to the live site on Netlify. Work on a branch and open a pull request.
+- Never commit directly to `main`; it deploys to the live site on Netlify. Work on a branch and open a pull request.
 - Use conventional commit messages (`feat:`, `fix:`, `docs:`, `style:`).
 - Only commit, push or open a PR when asked.
