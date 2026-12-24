@@ -15,7 +15,8 @@ ingredients:
   - 1kg bread flour
   - 250g sugar
   - 200g (2 sticks) butter
-  - 2 packets rapid rise yeast (4 teaspoons)
+  - 4 packets rapid rise yeast (4 tablespoons)
+  - 1 teaspoon salt
   - 2 1/2 cups (625ml) milk
   - 2 teaspoons cardamom
   - section: Glaze
