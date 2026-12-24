@@ -2,10 +2,10 @@ const UNICODE_FRACTIONS: Record<string, number> = {
   '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875,
 };
 
-const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞])`;
+export const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞])`;
 const LEADING_QUANTITY = new RegExp(String.raw`^(${NUMBER})(?:\s*(?:-|–|to)\s*(${NUMBER}))?(?=[^\d/.,]|$)`);
 
-function toNumber(text: string): number {
+export function toNumber(text: string): number {
   const trimmed = text.trim();
   const unicode = trimmed.match(/^(\d*)\s*([¼½¾⅓⅔⅛⅜⅝⅞])$/);
   if (unicode) return (unicode[1] ? Number(unicode[1]) : 0) + UNICODE_FRACTIONS[unicode[2]];
@@ -14,6 +14,23 @@ function toNumber(text: string): number {
   const fraction = trimmed.match(/^(\d+)\/(\d+)$/);
   if (fraction) return Number(fraction[1]) / Number(fraction[2]);
   return Number(trimmed);
+}
+
+const FRACTIONS: [number, string][] = [
+  [0, ''], [1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [3 / 8, '⅜'], [1 / 2, '½'],
+  [5 / 8, '⅝'], [2 / 3, '⅔'], [3 / 4, '¾'], [7 / 8, '⅞'], [1, ''],
+];
+
+export function formatNumber(value: number): string {
+  let whole = Math.floor(value);
+  const remainder = value - whole;
+  const [nearest, glyph] = FRACTIONS.reduce((best, f) =>
+    Math.abs(f[0] - remainder) < Math.abs(best[0] - remainder) ? f : best,
+  );
+  if (Math.abs(nearest - remainder) > 0.04) return String(Math.round(value * 10) / 10);
+  if (nearest === 1) whole += 1;
+  if (!glyph) return String(whole);
+  return whole ? `${whole}${glyph}` : glyph;
 }
 
 export interface ParsedIngredient {

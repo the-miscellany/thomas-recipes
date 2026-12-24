@@ -56,6 +56,7 @@ Find the file from the recipe's URL: `/recipes/boller/` is `src/content/recipes/
 - **Copy:** use plain, real wording. Don't invent taglines or marketing lines; it's a family site.
 - **Print:** recipe pages must print cleanly, so reset backgrounds, shadows and rotation under `@media print`.
 - Filtering on `/recipes/` happens in the browser and reads its state from the URL (`q`, `category`, `by`, `tag`, `group`). Keep links that use these parameters working.
+- Recipe pages convert units in the browser (`src/lib/units.ts`). Never convert the measurements in a recipe file to suit the toggle. After changing the conversion rules, check ingredients and steps across all recipes in both systems.
 - Keep comments sparse and match the existing style.
 
 ## Checking your work
