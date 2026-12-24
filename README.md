@@ -12,7 +12,7 @@ It's a small static site built with [Astro](https://astro.build). Every recipe i
 
 ## Running it locally
 
-You need Node 24 (the version in `.nvmrc`, and what Netlify builds with).
+You need Node 26 (the version in `.nvmrc`, and what Netlify builds with).
 
 ```bash
 npm install
@@ -35,7 +35,7 @@ There are three ways to add or change a recipe. Pick whichever suits you.
 2. **Edit on GitHub.** Make the change in your browser on github.com, with nothing to install. The steps are below.
 3. **Ask Claude.** If you use Claude Code, open this repo and describe the change, for example "add this photo to the boller recipe" or "add Mum's flapjack recipe from this photo". `CLAUDE.md` tells Claude the house rules.
 
-Whichever way you choose, changes go through a pull request, and the site updates once it's merged into `master`.
+Whichever way you choose, changes go through a pull request, and the site updates once it's merged into `main`.
 
 ### Finding a recipe's file
 
@@ -157,4 +157,4 @@ astro.config.mjs       site URL, sitemap and fonts (Fraunces and Caveat)
 
 ## Deploying
 
-The site is hosted on Netlify, which builds it from `master` using the settings in `netlify.toml`. Every merge to `master` goes live within a minute or two. Each pull request also gets its own Netlify preview link, posted on the PR, so you can check a change before merging it. DNS for thomasarchive.com is also on Netlify.
+The site is hosted on Netlify, which builds it from `main` using the settings in `netlify.toml`. Every merge to `main` goes live within a minute or two. Each pull request also gets its own Netlify preview link, posted on the PR, so you can check a change before merging it. DNS for thomasarchive.com is also on Netlify.
