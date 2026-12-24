@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import { extractSteps, parseIngredient, toIsoDuration } from '../../lib/quantity';
+import { convertIngredient, convertText } from '../../lib/units';
 import Cook from '../../components/Cook.astro';
 import { slugify } from '../../lib/slug';
 import { CATEGORY_STYLE } from '../../lib/categories';
@@ -30,6 +31,9 @@ const groups = data.ingredients.reduce<{ section?: string; items: string[] }[]>(
 const style = CATEGORY_STYLE[data.category];
 
 const allIngredients = groups.flatMap((g) => g.items);
+const hasUnits =
+  allIngredients.some((line) => convertIngredient(line, 'metric') !== convertIngredient(line, 'imperial')) ||
+  [recipe.body ?? '', data.yield ?? ''].some((text) => convertText(text, 'metric') !== convertText(text, 'imperial'));
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 
 const jsonLd = {
@@ -68,7 +72,7 @@ const facts = [
       {!data.image && <span class="badge" aria-hidden="true">{data.emoji ?? style.emoji}</span>}
       <a class="category" href={`/recipes/?category=${slugify(data.category)}`}>{data.category}</a>
       <h1>{data.title}</h1>
-      {data.description && <p class="lede">{data.description}</p>}
+      {data.description && <p class="lede" data-units>{data.description}</p>}
       <div class="byline">
         <Cook name={data.contributor} size="large" />
         {data.source && <p class="source muted">{data.sourceUrl ? <a href={data.sourceUrl}>{data.source}</a> : data.source}</p>}
@@ -96,7 +100,7 @@ const facts = [
           {facts.map((fact) => (
             <div>
               <dt>{fact.label}</dt>
-              <dd data-servings={fact.servings ? fact.value : undefined}>{fact.value}</dd>
+              <dd data-servings={fact.servings ? fact.value : undefined} data-units={fact.label === 'Makes' || undefined}>{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -113,8 +117,16 @@ const facts = [
           ))
         }
       </div>
-      <button type="button" id="wake" aria-pressed="false" hidden>Keep screen on</button>
       <button type="button" id="print">Print</button>
+      {
+        hasUnits && (
+          <div class="units" role="group" aria-label="Units">
+            <button type="button" data-system="metric" aria-pressed="false">Metric</button>
+            <button type="button" data-system="imperial" aria-pressed="false">Imperial</button>
+          </div>
+        )
+      }
+      <button type="button" id="wake" aria-pressed="false" hidden>Keep screen on</button>
     </div>
 
     <section class="ingredients paper">
@@ -122,7 +134,7 @@ const facts = [
       {
         groups.map((group) => (
           <>
-            {group.section && <h3>{group.section}</h3>}
+            {group.section && <h3 data-units>{group.section}</h3>}
             <ul>
               {group.items.map((line) => {
                 const { quantity, rest } = parseIngredient(line);
@@ -130,12 +142,8 @@ const facts = [
                   <li>
                     <label>
                       <input type="checkbox" class="no-print" />
-                      <span>
-                        {quantity ? (
-                          <span class="qty" data-min={quantity.min} data-max={quantity.max} data-text={quantity.text}>
-                            {quantity.text}
-                          </span>
-                        ) : null}
+                      <span data-ingredient={line}>
+                        {quantity && <strong class="qty">{quantity.text}</strong>}
                         {rest}
                       </span>
                     </label>
@@ -148,7 +156,7 @@ const facts = [
       }
     </section>
 
-    <section class="method paper">
+    <section class="method paper" data-units>
       <Content />
     </section>
   </article>
@@ -265,7 +273,8 @@ const facts = [
     margin: 1rem 0 0;
   }
 
-  .scale {
+  .scale,
+  .units {
     display: inline-flex;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -284,13 +293,15 @@ const facts = [
     cursor: pointer;
   }
 
-  .scale button {
+  .scale button,
+  .units button {
     border: 0;
     border-radius: 0;
     min-width: 2.75rem;
   }
 
-  .scale button + button {
+  .scale button + button,
+  .units button + button {
     border-left: 1px solid var(--line);
   }
 
@@ -335,7 +346,7 @@ const facts = [
     text-decoration: line-through;
   }
 
-  .qty {
+  .ingredients :global(.qty) {
     font-weight: 600;
   }
 
@@ -418,40 +429,64 @@ const facts = [
 </style>
 
 <script>
-  const FRACTIONS: [number, string][] = [
-    [0, ''], [1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [3 / 8, '⅜'], [1 / 2, '½'],
-    [5 / 8, '⅝'], [2 / 3, '⅔'], [3 / 4, '¾'], [7 / 8, '⅞'], [1, ''],
-  ];
+  import { formatNumber, parseIngredient } from '../../lib/quantity';
+  import { convertIngredient, convertText, preferredSystem, saveSystem, type System } from '../../lib/units';
 
-  function format(value: number): string {
-    let whole = Math.floor(value);
-    const remainder = value - whole;
-    const [nearest, glyph] = FRACTIONS.reduce((best, f) =>
-      Math.abs(f[0] - remainder) < Math.abs(best[0] - remainder) ? f : best,
-    );
-    if (Math.abs(nearest - remainder) > 0.04) return String(Math.round(value * 10) / 10);
-    if (nearest === 1) whole += 1;
-    if (!glyph) return String(whole);
-    return whole ? `${whole}${glyph}` : glyph;
-  }
-
-  const quantities = document.querySelectorAll<HTMLElement>('.qty');
+  const ingredients = document.querySelectorAll<HTMLElement>('[data-ingredient]');
   const servings = document.querySelector<HTMLElement>('[data-servings]');
   const scaleButtons = document.querySelectorAll<HTMLButtonElement>('[data-scale]');
+  const unitButtons = document.querySelectorAll<HTMLButtonElement>('[data-system]');
+
+  const texts: { node: Node; original: string }[] = [];
+  document.querySelectorAll('[data-units]').forEach((root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) texts.push({ node: walker.currentNode, original: walker.currentNode.nodeValue ?? '' });
+  });
+
+  let factor = 1;
+  let system = preferredSystem();
+
+  function renderIngredients() {
+    ingredients.forEach((el) => {
+      const { quantity, rest } = parseIngredient(convertIngredient(el.dataset.ingredient!, system, factor));
+      el.textContent = rest;
+      if (quantity) {
+        const qty = document.createElement('strong');
+        qty.className = 'qty';
+        qty.textContent = quantity.text;
+        el.prepend(qty);
+      }
+    });
+  }
+
+  function setSystem(next: System) {
+    system = next;
+    unitButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.system === system)));
+    texts.forEach(({ node, original }) => (node.nodeValue = convertText(original, system)));
+    renderIngredients();
+  }
+
+  setSystem(system);
+
+  unitButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      setSystem(button.dataset.system as System);
+      saveSystem(system);
+    });
+  });
+
+  // Pick up a choice made on another recipe, in another tab or before pressing Back.
+  window.addEventListener('storage', () => setSystem(preferredSystem()));
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) setSystem(preferredSystem());
+  });
 
   scaleButtons.forEach((button) => {
     button.addEventListener('click', () => {
-      const factor = Number(button.dataset.scale);
+      factor = Number(button.dataset.scale);
       scaleButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-      quantities.forEach((el) => {
-        if (factor === 1) {
-          el.textContent = el.dataset.text!;
-          return;
-        }
-        const min = format(Number(el.dataset.min) * factor);
-        el.textContent = el.dataset.max ? `${min}–${format(Number(el.dataset.max) * factor)}` : min;
-      });
-      if (servings) servings.textContent = format(Number(servings.dataset.servings) * factor);
+      renderIngredients();
+      if (servings) servings.textContent = formatNumber(Number(servings.dataset.servings) * factor);
     });
   });
 

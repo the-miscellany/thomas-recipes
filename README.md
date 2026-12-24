@@ -8,7 +8,7 @@ It's a small static site built with [Astro](https://astro.build). Every recipe i
 
 - **Home page:** a "Browse all recipes" button (top and bottom), a random featured recipe with a "Something else" shuffle, and a row of category stickers.
 - **All recipes (`/recipes/`):** search, a row of category chips, a row of cooks, and a Group by menu (category, cook or A–Z). Each recipe is a card coloured by its category, showing its photo or, without one, its emoji. Filters are kept in the URL, so `/recipes/?by=rae-valters` shows all of Rae's recipes.
-- **Recipe pages:** made for cooking from a phone. The header has the category and an emoji badge (or the photo), and the ingredients and method sit on plain cards so they're easy to read at the hob. Ingredients can be ticked off, steps can be tapped as done, quantities scale ½× to 3×, "Keep screen on" stops the phone from sleeping, and there's a clean print view.
+- **Recipe pages:** made for cooking from a phone. The header has the category and an emoji badge (or the photo), and the ingredients and method sit on plain cards so they're easy to read at the hob. Ingredients can be ticked off, steps can be tapped as done, quantities scale ½× to 3×, a Metric / Imperial switch converts amounts and temperatures, "Keep screen on" stops the phone from sleeping, and there's a clean print view.
 
 ## Running it locally
 
@@ -125,6 +125,8 @@ Where the recipe came from, who made it, when it gets cooked.
 
 **Ingredients** should start with the quantity (`2`, `400g`, `1/2`, `1 1/2`, `½` or `2-3`) so the scaler can adjust it. Lines without a leading number, like "Salt and pepper", are left as they are. Only the first number on a line is scaled, so put alternatives on their own line rather than in brackets.
 
+**Units** are converted on the page, so write each recipe in whatever the cook used. Visitors in a US time zone start on Imperial and everyone else on Metric, until they pick one; their choice is remembered in that browser. Converted amounts are rounded. If the cook gives both, write the second in brackets straight after the first, like `2 1/2 cups (625ml) milk`, and the site shows the cook's own numbers for each. Weights become cups only for the ingredients listed in `src/lib/units.ts`; others become ounces. Cups of anything not listed, like chopped coriander, stay as cups.
+
 **Contributor** is the person's full name, spelled the same way every time, because it's used to group and filter recipes.
 
 ### Photo tips
@@ -146,6 +148,7 @@ src/
   content.config.ts    the recipe fields and their rules
   lib/categories.ts    the category list, with each category's colour and emoji
   lib/quantity.ts      ingredient quantity parsing for the scaler
+  lib/units.ts         metric and imperial conversion, and the visitor's saved choice
   pages/index.astro    home page
   pages/recipes/       all-recipes page and individual recipe pages
   pages/about.astro    about page
