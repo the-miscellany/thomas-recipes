@@ -1,4 +1,8 @@
-export const slugify = (text: string) => text.toLowerCase().trim().replace(/\s+/g, '-');
+export const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
 
 export const initials = (name: string) =>
   name
